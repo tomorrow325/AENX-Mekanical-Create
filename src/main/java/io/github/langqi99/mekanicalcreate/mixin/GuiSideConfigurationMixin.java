@@ -56,6 +56,12 @@ public abstract class GuiSideConfigurationMixin implements StressPageAware {
     @Shadow(remap = false)
     private MekanismButton ejectButton;
 
+    @Shadow(remap = false)
+    private TransmissionType currentType;
+
+    @Shadow(remap = false)
+    public abstract void updateTabs();
+
     @Unique
     private boolean aenx$stressPage;
 
@@ -69,6 +75,9 @@ public abstract class GuiSideConfigurationMixin implements StressPageAware {
     private TooltipToggleButton aenx$clearButton;
 
     @Unique
+    private GuiInnerScreen aenx$stressScreen;
+
+    @Unique
     private final List<GuiStressFaceButton> aenx$pageButtons = new ArrayList<>();
 
     @Inject(method = "<init>", at = @At("TAIL"), remap = false)
@@ -77,17 +86,19 @@ public abstract class GuiSideConfigurationMixin implements StressPageAware {
             return;
         }
         GuiElementInvoker invoker = (GuiElementInvoker) this;
-        // 应力子页签：排在原生类型页签与 Mekanism 侧配置 tab 的下方（同一布点公式，不重叠）。
+        // 应力子页签：与原生 updateTabs 同构的布点公式，紧凑接排在最后一个类型页签之后。
         int index = configTabs.size();
         aenx$stressTab = new GuiStressTypeTab(gui, this,
-                x + ((index + 1) < 4 ? -26 : 156), y + 2 + 28 * ((index + 1) % 4), (index + 1) < 4);
+                x + (index < 4 ? -26 : 156), y + 2 + 28 * (index % 4), index < 4);
         invoker.aenx$addChild(aenx$stressTab);
-        // 应力面按钮：复用原生 BasicColorButton，坐标与原生立方体面阵完全一致（正面为操作面，不渲染）。
-        aenx$addFaceButton(invoker, gui, machine, x + 67, y + 46, RelativeSide.TOP);
-        aenx$addFaceButton(invoker, gui, machine, x + 67, y + 92, RelativeSide.BOTTOM);
-        aenx$addFaceButton(invoker, gui, machine, x + 44, y + 92, RelativeSide.BACK);
-        aenx$addFaceButton(invoker, gui, machine, x + 44, y + 69, RelativeSide.LEFT);
-        aenx$addFaceButton(invoker, gui, machine, x + 90, y + 69, RelativeSide.RIGHT);
+        // 应力面按钮：复用原生 BasicColorButton，坐标与原生立方体面阵完全一致（六格齐全）。
+        // 正面为操作面，以锁定格占位：可点但拒绝，保证网格无缺口。
+        aenx$addFaceButton(invoker, gui, machine, x + 67, y + 46, RelativeSide.TOP, false);
+        aenx$addFaceButton(invoker, gui, machine, x + 67, y + 92, RelativeSide.BOTTOM, false);
+        aenx$addFaceButton(invoker, gui, machine, x + 67, y + 69, RelativeSide.FRONT, true);
+        aenx$addFaceButton(invoker, gui, machine, x + 44, y + 92, RelativeSide.BACK, false);
+        aenx$addFaceButton(invoker, gui, machine, x + 44, y + 69, RelativeSide.LEFT, false);
+        aenx$addFaceButton(invoker, gui, machine, x + 90, y + 69, RelativeSide.RIGHT, false);
         // 捕获 Mekanism 自己的清空按钮（应力页隐藏它，展示我们的应力清空按钮）。
         for (var child : ((GuiElement) (Object) this).children()) {
             if (child instanceof TooltipToggleButton toggle) {
@@ -110,12 +121,18 @@ public abstract class GuiSideConfigurationMixin implements StressPageAware {
                 TooltipUtils.create(Component.translatable("gui.aenx_mekanical_create.stress_config.clear_all")));
         aenx$clearButton.visible = false;
         invoker.aenx$addChild(aenx$clearButton);
+        // 顶部状态条：应力页不适用自动弹出，用同坐标同纹理的固定文案实例替换原生那条（逐像素一致）。
+        aenx$stressScreen = new GuiInnerScreen(gui, x + 38, y + 25, 80, 12,
+                () -> java.util.List.of(mekanism.common.MekanismLang.NO_EJECT.translate()))
+                .tooltip(() -> java.util.List.of(mekanism.common.MekanismLang.CANT_EJECT_TOOLTIP.translate()));
+        aenx$stressScreen.visible = false;
+        invoker.aenx$addChild(aenx$stressScreen);
     }
 
     @Unique
     private void aenx$addFaceButton(GuiElementInvoker invoker, IGuiWrapper gui, SimulationChamberBlockEntity machine,
-                                    int bx, int by, RelativeSide side) {
-        GuiStressFaceButton button = new GuiStressFaceButton(gui, bx, by, machine, side);
+                                    int bx, int by, RelativeSide side, boolean locked) {
+        GuiStressFaceButton button = new GuiStressFaceButton(gui, bx, by, machine, side, locked);
         button.visible = false;
         aenx$pageButtons.add(button);
         invoker.aenx$addChild(button);
@@ -131,26 +148,47 @@ public abstract class GuiSideConfigurationMixin implements StressPageAware {
     @Override
     public void aenx$setStressPage(boolean on) {
         aenx$stressPage = on;
-        if (aenx$stressTab != null) {
-            aenx$stressTab.visible = !on; // 原版行为：当前页的页签消失
-        }
         for (SideDataButton button : sideConfigButtons.values()) {
             button.visible = !on;
         }
-        ejectButton.visible = !on;
         if (aenx$vanillaClear != null) {
             aenx$vanillaClear.visible = !on;
         }
+        // 原生状态条留在非应力页显示；应力页由固定"无法弹出"的同类实例接管。
         for (var child : ((GuiElement) (Object) this).children()) {
-            if (child instanceof GuiInnerScreen screen) {
+            if (child instanceof GuiInnerScreen screen && screen != aenx$stressScreen) {
                 screen.visible = !on;
             }
+        }
+        if (aenx$stressScreen != null) {
+            aenx$stressScreen.visible = on;
+        }
+        // 自动弹出按钮：保留位置不隐藏，应力页仅灰化。
+        ejectButton.visible = true;
+        ejectButton.active = !on;
+        if (!on) {
+            updateTabs(); // 原生重算：恢复 active = config.canEject()
         }
         for (GuiStressFaceButton button : aenx$pageButtons) {
             button.visible = on;
         }
         if (aenx$clearButton != null) {
             aenx$clearButton.visible = on;
+        }
+        aenx$refreshTabs();
+    }
+
+    /**
+     * 页签可见性的唯一出口：应力页把"当前页"从类型页签接管，因此此时没有哪个类型是当前页——
+     * 类型页签全显、应力页签自身隐藏；离开应力页后按原生规则 {@code currentType != type} 还原。
+     */
+    @Unique
+    private void aenx$refreshTabs() {
+        for (GuiConfigTypeTab tab : configTabs) {
+            tab.visible = aenx$stressPage || currentType != tab.getTransmissionType();
+        }
+        if (aenx$stressTab != null) {
+            aenx$stressTab.visible = !aenx$stressPage;
         }
     }
 
@@ -170,5 +208,12 @@ public abstract class GuiSideConfigurationMixin implements StressPageAware {
     @ModifyExpressionValue(method = "renderForeground", at = @At(value = "INVOKE", target = "Lmekanism/common/MekanismLang;translate([Ljava/lang/Object;)Lnet/minecraft/network/chat/MutableComponent;"), remap = false)
     public net.minecraft.network.chat.MutableComponent aenx$modifyTitle(net.minecraft.network.chat.MutableComponent original) {
         return aenx$stressPage ? Component.translatable("gui.aenx_mekanical_create.stress_config.title") : original;
+    }
+
+    // 应力页激活时把副标题（原生无参 translate() 的 SLOTS）换成"传动"。
+    // 目标描述符为无参重载，与上方标题注入的有参重载互不影响。
+    @ModifyExpressionValue(method = "renderForeground", at = @At(value = "INVOKE", target = "Lmekanism/common/MekanismLang;translate()Lnet/minecraft/network/chat/MutableComponent;"), remap = false)
+    public net.minecraft.network.chat.MutableComponent aenx$modifySubtitle(net.minecraft.network.chat.MutableComponent original) {
+        return aenx$stressPage ? Component.translatable("gui.aenx_mekanical_create.stress_config.subtitle") : original;
     }
 }

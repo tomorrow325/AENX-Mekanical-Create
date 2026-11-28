@@ -94,8 +94,10 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
     private int runningLaneCount;
     private boolean energyStarved;
     private boolean stressStarved;
+    private StressStarveCause stressStarveCause = StressStarveCause.NONE;
     private long syncedStressSupply;
     private long syncedStressDemand;
+    private int syncedStressRpm;
     private boolean planDirty = true;
     private boolean schedulingNeeded = true;
     private long observedRecipeEpoch = SimulationRecipeResolver.cacheEpoch();
@@ -301,6 +303,7 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
             runningLaneCount = 0;
             energyStarved = false;
             stressStarved = false;
+            stressStarveCause = StressStarveCause.NONE;
             setActive(false);
             return sendUpdatePacket;
         }
@@ -347,9 +350,11 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
         boolean hasWork = lanes.stream().anyMatch(lane -> lane.plan != null);
         shaft.setDemand(hasWork ? syncedStressDemand : 0);
         syncedStressSupply = shaft.supplySu();
+        syncedStressRpm = (int) Math.round(Math.abs(shaft.getSpeed()));
         boolean didWork = hasWork && processLanes();
         if (!hasWork) {
             stressStarved = false;
+            stressStarveCause = StressStarveCause.NONE;
             energyStarved = false;
             resetEnergyUsage();
         }
@@ -488,10 +493,12 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
             }
             energyContainer.setEnergyPerTick(adjustedIdleEnergyUsage());
             stressStarved = true;
+            stressStarveCause = shaft.hasNetwork() ? StressStarveCause.NO_ROTATION : StressStarveCause.NO_NETWORK;
             energyStarved = false;
             return false;
         }
         stressStarved = false;
+        stressStarveCause = StressStarveCause.NONE;
         double workRate = shaft.workRate();
         OutputReservation outputReservation = new OutputReservation();
         List<LaneState> runnable = new ArrayList<>(lanes.size());
@@ -724,6 +731,7 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
         runningLaneCount = 0;
         energyStarved = false;
         stressStarved = false;
+        stressStarveCause = StressStarveCause.NONE;
         resetEnergyUsage();
         if (getLevel() != null) {
             markForSave();
@@ -826,6 +834,11 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
         return stressStarved;
     }
 
+    /** 应力不足的成因（客户端据此给出针对性提示）；无不足时为 {@link StressStarveCause#NONE}。 */
+    public StressStarveCause stressStarveCause() {
+        return stressStarveCause;
+    }
+
     /** Stress this machine currently needs, in Create SU. */
     public long requiredStressSu() {
         if (!MekanicalConfig.stressRequirementEnabled()) {
@@ -849,6 +862,11 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
         return syncedStressDemand;
     }
 
+    /** Client-side mirror of the coupled network's rotation speed, for the GUI readout. */
+    public int clientStressRpm() {
+        return syncedStressRpm;
+    }
+
     @Override
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
@@ -860,6 +878,9 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
         container.track(SyncableBoolean.create(() -> stressStarved, value -> stressStarved = value));
         container.track(SyncableLong.create(() -> syncedStressDemand, value -> syncedStressDemand = value));
         container.track(SyncableLong.create(() -> syncedStressSupply, value -> syncedStressSupply = value));
+        container.track(SyncableInt.create(() -> syncedStressRpm, value -> syncedStressRpm = value));
+        container.track(SyncableInt.create(() -> stressStarveCause.ordinal(),
+                value -> stressStarveCause = StressStarveCause.byOrdinal(value)));
         container.track(SyncableLong.create(energyContainer::getEnergyPerTick,
                 energyContainer::setEnergyPerTick));
     }

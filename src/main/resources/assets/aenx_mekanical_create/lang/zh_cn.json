@@ -95,5 +95,7 @@
   "gui.aenx_mekanical_create.stress_config.warning.no_network": "应力不足：未耦合传动网络",
   "gui.aenx_mekanical_create.stress_config.warning.no_rotation": "应力不足：传动网络未转动（可能过载）",
   "gui.aenx_mekanical_create.stress_config.clear": "清空应力输入面",
-  "gui.aenx_mekanical_create.stress_config.clear_all": "设为无"
+  "gui.aenx_mekanical_create.stress_config.clear_all": "设为无",
+  "gui.aenx_mekanical_create.stress_config.face.locked": "正面锁定",
+  "gui.aenx_mekanical_create.stress_config.subtitle": "传动"
 }

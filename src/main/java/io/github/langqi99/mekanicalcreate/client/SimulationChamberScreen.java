@@ -1,6 +1,8 @@
 package io.github.langqi99.mekanicalcreate.client;
 
 import io.github.langqi99.mekanicalcreate.content.SimulationChamberBlockEntity;
+import java.util.ArrayList;
+import java.util.List;
 import mekanism.client.gui.GuiConfigurableTile;
 import mekanism.client.gui.element.GuiElement;
 import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
@@ -9,9 +11,11 @@ import mekanism.client.gui.element.gauge.GuiFluidGauge;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
+import mekanism.common.MekanismLang;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import mekanism.common.inventory.warning.WarningTracker.WarningType;
 import mekanism.common.tile.component.config.DataType;
+import mekanism.common.util.text.EnergyDisplay;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -60,8 +64,9 @@ abstract class AbstractSimulationChamberScreen<TILE extends SimulationChamberBlo
         } else {
             progressX = 123;
         }
+        ProgressType progressType = ProgressType.SMALL_RIGHT;
         addRenderableWidget(new GuiProgress(tile::getScaledProgress,
-                ProgressType.SMALL_RIGHT, this, progressX, 55));
+                progressType, this, progressX, 55));
         addRenderableWidget(new GuiElement(this, progressX, 43, 28, 9) {
             @Override
             public void drawBackground(@NotNull GuiGraphics graphics, int mouseX,
@@ -87,7 +92,24 @@ abstract class AbstractSimulationChamberScreen<TILE extends SimulationChamberBlo
                 }
             }
         });
-        addRenderableWidget(new GuiEnergyTab(this, tile.getEnergyContainer(), tile::getActive));
+        addRenderableWidget(new GuiEnergyTab(this, () -> {
+            SimulationChamberBlockEntity machine = tile;
+            List<Component> info = new ArrayList<>(5);
+            info.add(MekanismLang.USING.translate(EnergyDisplay.of(
+                    machine.getActive() ? machine.getEnergyContainer().getEnergyPerTick() : 0)));
+            info.add(MekanismLang.NEEDED.translate(EnergyDisplay.of(
+                    machine.getEnergyContainer().getNeeded())));
+            // 应力读数并入同一个 tooltip：需求 / 网络容量 / 转速。
+            info.add(Component.translatable("gui.aenx_mekanical_create.stress_config.demand",
+                    machine.clientStressDemandSu()));
+            info.add(Component.translatable("gui.aenx_mekanical_create.stress_config.capacity",
+                    machine.clientStressSupplySu()));
+            info.add(Component.translatable("gui.aenx_mekanical_create.stress_config.rpm",
+                    machine.clientStressRpm()));
+            return info;
+        }));
+        addRenderableWidget(new StressWarningElement(this, tile,
+                progressX, 55, progressType.getWidth(), progressType.getHeight()));
     }
 
     @Override

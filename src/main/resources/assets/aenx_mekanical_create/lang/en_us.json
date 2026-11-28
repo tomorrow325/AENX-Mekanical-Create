@@ -95,5 +95,7 @@
   "gui.aenx_mekanical_create.stress_config.warning.no_network": "Stress shortage: not coupled to a kinetic network",
   "gui.aenx_mekanical_create.stress_config.warning.no_rotation": "Stress shortage: network is not turning (possibly overloaded)",
   "gui.aenx_mekanical_create.stress_config.clear": "Clear stress input face",
-  "gui.aenx_mekanical_create.stress_config.clear_all": "Set to none"
+  "gui.aenx_mekanical_create.stress_config.clear_all": "Set to none",
+  "gui.aenx_mekanical_create.stress_config.face.locked": "Front (locked)",
+  "gui.aenx_mekanical_create.stress_config.subtitle": "Gears"
 }
