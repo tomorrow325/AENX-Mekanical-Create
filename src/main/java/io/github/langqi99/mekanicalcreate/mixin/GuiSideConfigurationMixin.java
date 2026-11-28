@@ -14,7 +14,7 @@ import mekanism.api.text.EnumColor;
 import mekanism.client.gui.IGuiWrapper;
 import mekanism.client.gui.element.GuiElement;
 import mekanism.client.gui.element.GuiInnerScreen;
-import mekanism.client.gui.element.button.BasicColorButton;
+import io.github.langqi99.mekanicalcreate.client.GuiStressFaceButton;
 import mekanism.client.gui.element.button.MekanismButton;
 import mekanism.client.gui.element.button.SideDataButton;
 import mekanism.client.gui.element.button.TooltipToggleButton;
@@ -59,7 +59,7 @@ public abstract class GuiSideConfigurationMixin implements StressPageAware {
     private GuiStressTypeTab aenx$stressTab;
 
     @Unique
-    private final List<BasicColorButton> aenx$pageButtons = new ArrayList<>();
+    private final List<GuiStressFaceButton> aenx$pageButtons = new ArrayList<>();
 
     @Inject(method = "<init>", at = @At("TAIL"), remap = false)
     public void aenx$init(IGuiWrapper gui, int x, int y, TileEntityMekanism tile, SelectedWindowData data, CallbackInfo ci) {
@@ -79,40 +79,13 @@ public abstract class GuiSideConfigurationMixin implements StressPageAware {
         aenx$addFaceButton(invoker, gui, machine, x + 44, y + 92, RelativeSide.BACK);
         aenx$addFaceButton(invoker, gui, machine, x + 44, y + 69, RelativeSide.LEFT);
         aenx$addFaceButton(invoker, gui, machine, x + 90, y + 69, RelativeSide.RIGHT);
+        // 原版"选中消失"：应力页激活时隐藏本页签，切回原生页时恢复。
     }
 
     @Unique
     private void aenx$addFaceButton(GuiElementInvoker invoker, IGuiWrapper gui, SimulationChamberBlockEntity machine,
                                     int bx, int by, RelativeSide side) {
-        boolean locked = side == RelativeSide.FRONT;
-        BasicColorButton button = new BasicColorButton(gui, bx, by, 22,
-                () -> {
-                    if (locked) {
-                        return EnumColor.BLACK;
-                    }
-                    return machine.getBlockState().getValue(BlockMekanicalMachine.SOCKET) == aenx$socketFor(machine.getDirection(), side)
-                            ? EnumColor.YELLOW
-                            : EnumColor.DARK_GRAY;
-                },
-                (element, mouseX, mouseY) -> {
-                    if (locked) {
-                        return false;
-                    }
-                    StressSocket target = aenx$socketFor(machine.getDirection(), side);
-                    if (machine.getBlockState().getValue(BlockMekanicalMachine.SOCKET) != target) {
-                        PacketDistributor.sendToServer(new SetStressSocketPayload(machine.getBlockPos(), target));
-                    }
-                    return true;
-                },
-                (element, mouseX, mouseY) -> {
-                    if (locked) {
-                        return false;
-                    }
-                    if (machine.getBlockState().getValue(BlockMekanicalMachine.SOCKET) != StressSocket.NONE) {
-                        PacketDistributor.sendToServer(new SetStressSocketPayload(machine.getBlockPos(), StressSocket.NONE));
-                    }
-                    return true;
-                });
+        GuiStressFaceButton button = new GuiStressFaceButton(gui, bx, by, machine, side);
         button.visible = false;
         aenx$pageButtons.add(button);
         invoker.aenx$addChild(button);
@@ -142,6 +115,9 @@ public abstract class GuiSideConfigurationMixin implements StressPageAware {
     @Override
     public void aenx$setStressPage(boolean on) {
         aenx$stressPage = on;
+        if (aenx$stressTab != null) {
+            aenx$stressTab.visible = !on; // 与原生类型页签一致：当前页的页签消失
+        }
         for (SideDataButton button : sideConfigButtons.values()) {
             button.visible = !on;
         }
@@ -151,7 +127,7 @@ public abstract class GuiSideConfigurationMixin implements StressPageAware {
                 ((GuiElement) child).visible = !on;
             }
         }
-        for (BasicColorButton button : aenx$pageButtons) {
+        for (GuiStressFaceButton button : aenx$pageButtons) {
             button.visible = on;
         }
     }
