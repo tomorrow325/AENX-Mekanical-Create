@@ -43,30 +43,6 @@ abstract class AbstractSimulationChamberScreen<TILE extends SimulationChamberBlo
         super.addGuiElements();
         addRenderableWidget(new GuiVerticalPowerBar(this, tile.getEnergyContainer(), 11, 24))
                 .warning(WarningType.NOT_ENOUGH_ENERGY, tile::isEnergyStarved);
-        addRenderableWidget(new GuiElement(this, imageWidth - 84, 4, 76, 14) {
-            @Override
-            public void drawBackground(@NotNull GuiGraphics graphics, int mouseX,
-                                       int mouseY, float partialTicks) {
-                Component label = Component.translatable("gui.aenx_mekanical_create.stress_config.open");
-                graphics.drawString(font(), label, getX() + (width - font().width(label)) / 2, getY() + 3,
-                        0xE0B32E, false);
-            }
-
-            @Override
-            public void renderToolTip(@NotNull GuiGraphics graphics, int mouseX, int mouseY) {
-                graphics.renderTooltip(font(), Component.translatable(
-                        "gui.aenx_mekanical_create.stress_config.open.tooltip"), mouseX, mouseY);
-            }
-
-            @Override
-            public boolean mouseClicked(double mouseX, double mouseY, int button) {
-                if (clicked(mouseX, mouseY)) {
-                    minecraft.setScreen(new MachineStressConfigScreen(tile));
-                    return true;
-                }
-                return super.mouseClicked(mouseX, mouseY, button);
-            }
-        });
         int progressX;
         if (tile.supportsFluids()) {
             for (int tank = 0; tank < 2; tank++) {

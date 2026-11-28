@@ -11,5 +11,10 @@
   ],
   "injectors": {
     "defaultRequire": 1
-  }
+  },
+  "client": [
+    "GuiSideConfigurationMixin",
+    "GuiSideConfigurationAccessor",
+    "GuiElementInvoker"
+  ]
 }
