@@ -2,16 +2,16 @@ package io.github.langqi99.mekanicalcreate;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.logging.LogUtils;
-import io.github.langqi99.mekanicalcreate.content.CreateFamilyRecipeDiscovery;
-import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryMultiblockCache;
-import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryMultiblockData;
-import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryValidator;
-import io.github.langqi99.mekanicalcreate.content.SimulationRecipeResolver;
-import io.github.langqi99.mekanicalcreate.registry.ModBlockEntities;
-import io.github.langqi99.mekanicalcreate.registry.ModBlocks;
-import io.github.langqi99.mekanicalcreate.registry.ModItems;
-import io.github.langqi99.mekanicalcreate.registry.ModMenus;
-import io.github.langqi99.mekanicalcreate.registry.ModStress;
+import io.github.langqi99.aenx_mekanical_create.content.CreateFamilyRecipeDiscovery;
+import io.github.langqi99.aenx_mekanical_create.content.MekanicalFactoryMultiblockCache;
+import io.github.langqi99.aenx_mekanical_create.content.MekanicalFactoryMultiblockData;
+import io.github.langqi99.aenx_mekanical_create.content.MekanicalFactoryValidator;
+import io.github.langqi99.aenx_mekanical_create.content.SimulationRecipeResolver;
+import io.github.langqi99.aenx_mekanical_create.registry.ModBlockEntities;
+import io.github.langqi99.aenx_mekanical_create.registry.ModBlocks;
+import io.github.langqi99.aenx_mekanical_create.registry.ModItems;
+import io.github.langqi99.aenx_mekanical_create.registry.ModMenus;
+import io.github.langqi99.aenx_mekanical_create.registry.ModStress;
 import mekanism.common.lib.multiblock.MultiblockManager;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -25,9 +25,9 @@ import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import org.slf4j.Logger;
 
-@Mod("mekanicalcreate")
+@Mod("aenx_mekanical_create")
 public final class MekanicalCreate {
-   public static final String MOD_ID = "mekanicalcreate";
+   public static final String MOD_ID = "aenx_mekanical_create";
    public static final Logger LOGGER = LogUtils.getLogger();
    public static final MultiblockManager<MekanicalFactoryMultiblockData> MEKANICAL_FACTORY_MANAGER = new MultiblockManager(
       "mekanicalFactory", MekanicalFactoryMultiblockCache::new, MekanicalFactoryValidator::new
@@ -54,7 +54,7 @@ public final class MekanicalCreate {
 
    private void registerCommands(RegisterCommandsEvent var1) {
       var1.getDispatcher()
-         .register((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal("mekanicalcreate").then(Commands.literal("perf").executes(var0 -> {
+         .register((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal("aenx_mekanical_create").then(Commands.literal("perf").executes(var0 -> {
             ((CommandSourceStack)var0.getSource()).sendSuccess(() -> Component.literal(SimulationRecipeResolver.diagnostics().compactSummary()), false);
             return 1;
          }))).then(((LiteralArgumentBuilder)Commands.literal("resetperf").requires(var0 -> var0.hasPermission(2))).executes(var0 -> {

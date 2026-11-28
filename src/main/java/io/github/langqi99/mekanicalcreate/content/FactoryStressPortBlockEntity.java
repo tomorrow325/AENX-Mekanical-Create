@@ -1,8 +1,8 @@
-package io.github.langqi99.mekanicalcreate.content;
+package io.github.langqi99.aenx_mekanical_create.content;
 
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
-import io.github.langqi99.mekanicalcreate.MekanicalConfig;
-import io.github.langqi99.mekanicalcreate.registry.ModStress;
+import io.github.langqi99.aenx_mekanical_create.MekanicalConfig;
+import io.github.langqi99.aenx_mekanical_create.registry.ModStress;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import net.minecraft.core.BlockPos;

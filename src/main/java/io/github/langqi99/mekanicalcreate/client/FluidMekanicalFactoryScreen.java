@@ -1,8 +1,8 @@
-package io.github.langqi99.mekanicalcreate.client;
+package io.github.langqi99.aenx_mekanical_create.client;
 
-import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryContainer;
-import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryControllerBlockEntity;
-import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryGuiLayout;
+import io.github.langqi99.aenx_mekanical_create.content.MekanicalFactoryContainer;
+import io.github.langqi99.aenx_mekanical_create.content.MekanicalFactoryControllerBlockEntity;
+import io.github.langqi99.aenx_mekanical_create.content.MekanicalFactoryGuiLayout;
 import java.util.ArrayList;
 import java.util.List;
 import mekanism.api.inventory.IInventorySlot;

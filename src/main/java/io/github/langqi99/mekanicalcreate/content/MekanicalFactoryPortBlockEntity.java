@@ -1,6 +1,6 @@
-package io.github.langqi99.mekanicalcreate.content;
+package io.github.langqi99.aenx_mekanical_create.content;
 
-import io.github.langqi99.mekanicalcreate.registry.ModBlocks;
+import io.github.langqi99.aenx_mekanical_create.registry.ModBlocks;
 import java.util.Collections;
 import java.util.List;
 import mekanism.api.IContentsListener;
@@ -82,7 +82,7 @@ public final class MekanicalFactoryPortBlockEntity extends MekanicalFactoryBlock
 
    public InteractionResult onRightClick(Player var1) {
       if (!this.isRemote()) {
-         var1.displayClientMessage(Component.translatable("message.mekanicalcreate.port_mode", new Object[]{this.getMode().getTextComponent()}), true);
+         var1.displayClientMessage(Component.translatable("message.aenx_mekanical_create.port_mode", new Object[]{this.getMode().getTextComponent()}), true);
       }
 
       return InteractionResult.SUCCESS;
@@ -92,7 +92,7 @@ public final class MekanicalFactoryPortBlockEntity extends MekanicalFactoryBlock
       if (!this.isRemote()) {
          MekanicalFactoryPortMode var2 = this.getMode().next();
          this.setMode(var2);
-         var1.displayClientMessage(Component.translatable("message.mekanicalcreate.port_mode_changed", new Object[]{var2.getTextComponent()}), true);
+         var1.displayClientMessage(Component.translatable("message.aenx_mekanical_create.port_mode_changed", new Object[]{var2.getTextComponent()}), true);
       }
 
       return InteractionResult.SUCCESS;

@@ -1,6 +1,6 @@
-package io.github.langqi99.mekanicalcreate.content;
+package io.github.langqi99.aenx_mekanical_create.content;
 
-import io.github.langqi99.mekanicalcreate.registry.ModBlocks;
+import io.github.langqi99.aenx_mekanical_create.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 

@@ -1,9 +1,9 @@
-package io.github.langqi99.mekanicalcreate.client;
+package io.github.langqi99.aenx_mekanical_create.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.content.kinetics.base.IRotate;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
-import io.github.langqi99.mekanicalcreate.content.FactoryStressPortBlockEntity;
+import io.github.langqi99.aenx_mekanical_create.content.FactoryStressPortBlockEntity;
 import net.createmod.catnip.render.SuperByteBuffer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;

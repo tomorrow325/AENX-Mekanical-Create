@@ -1,13 +1,13 @@
-package io.github.langqi99.mekanicalcreate.client.jei;
+package io.github.langqi99.aenx_mekanical_create.client.jei;
 
-import io.github.langqi99.mekanicalcreate.MekanicalConfig;
-import io.github.langqi99.mekanicalcreate.MekanicalCreate;
-import io.github.langqi99.mekanicalcreate.client.FluidMekanicalFactoryScreen;
-import io.github.langqi99.mekanicalcreate.client.SimulationChamberScreen;
-import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryContainer;
-import io.github.langqi99.mekanicalcreate.content.SimulationRecipeResolver;
-import io.github.langqi99.mekanicalcreate.registry.ModBlocks;
-import io.github.langqi99.mekanicalcreate.registry.ModMenus;
+import io.github.langqi99.aenx_mekanical_create.MekanicalConfig;
+import io.github.langqi99.aenx_mekanical_create.MekanicalCreate;
+import io.github.langqi99.aenx_mekanical_create.client.FluidMekanicalFactoryScreen;
+import io.github.langqi99.aenx_mekanical_create.client.SimulationChamberScreen;
+import io.github.langqi99.aenx_mekanical_create.content.MekanicalFactoryContainer;
+import io.github.langqi99.aenx_mekanical_create.content.SimulationRecipeResolver;
+import io.github.langqi99.aenx_mekanical_create.registry.ModBlocks;
+import io.github.langqi99.aenx_mekanical_create.registry.ModMenus;
 import java.util.List;
 import java.util.stream.Stream;
 import mezz.jei.api.IModPlugin;
@@ -31,7 +31,7 @@ import org.jetbrains.annotations.NotNull;
 
 @JeiPlugin
 public final class MekanicalCreateJeiPlugin implements IModPlugin {
-   private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("mekanicalcreate", "jei_plugin");
+   private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("aenx_mekanical_create", "jei_plugin");
 
    public MekanicalCreateJeiPlugin() {
    }
@@ -87,16 +87,16 @@ public final class MekanicalCreateJeiPlugin implements IModPlugin {
             );
          if (!MekanicalConfig.fullJeiRecipes()) {
             for (ItemStack var10 : SimulationRecipeResolver.chargingModules(var4)) {
-               var1.addItemStackInfo(var10, new Component[]{Component.translatable("jei.mekanicalcreate.charging_info")});
+               var1.addItemStackInfo(var10, new Component[]{Component.translatable("jei.aenx_mekanical_create.charging_info")});
             }
          }
       }
 
       for (ItemStack var12 : factoryStacks()) {
-         var1.addItemStackInfo(var12, new Component[]{Component.translatable("jei.mekanicalcreate.info")});
+         var1.addItemStackInfo(var12, new Component[]{Component.translatable("jei.aenx_mekanical_create.info")});
       }
 
-      var1.addItemStackInfo(fluidFactoryStack(), new Component[]{Component.translatable("jei.mekanicalcreate.fluid_info")});
+      var1.addItemStackInfo(fluidFactoryStack(), new Component[]{Component.translatable("jei.aenx_mekanical_create.fluid_info")});
       MekanicalCreate.LOGGER
          .info("Mekanical Create JEI registration finished in {} ms", Math.max(0L, Math.round((double)(System.nanoTime() - var2) / 1000000.0)));
    }

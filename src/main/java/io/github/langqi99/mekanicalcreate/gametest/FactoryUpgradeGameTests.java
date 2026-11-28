@@ -1,8 +1,8 @@
-package io.github.langqi99.mekanicalcreate.gametest;
+package io.github.langqi99.aenx_mekanical_create.gametest;
 
 import com.simibubi.create.AllBlocks;
-import io.github.langqi99.mekanicalcreate.content.SimulationChamberBlockEntity;
-import io.github.langqi99.mekanicalcreate.registry.ModBlocks;
+import io.github.langqi99.aenx_mekanical_create.content.SimulationChamberBlockEntity;
+import io.github.langqi99.aenx_mekanical_create.registry.ModBlocks;
 import java.util.List;
 import mekanism.api.Upgrade;
 import mekanism.api.inventory.IInventorySlot;
@@ -25,7 +25,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder("mekanicalcreate")
+@GameTestHolder("aenx_mekanical_create")
 @PrefixGameTestTemplate(false)
 public final class FactoryUpgradeGameTests {
    private FactoryUpgradeGameTests() {

@@ -1,4 +1,4 @@
-package io.github.langqi99.mekanicalcreate.content;
+package io.github.langqi99.aenx_mekanical_create.content;
 
 public final class MekanicalFactoryGuiLayout {
    public static final int IMAGE_HEIGHT = 190;

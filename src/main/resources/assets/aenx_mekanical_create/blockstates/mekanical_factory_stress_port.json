@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "aenx_mekanical_create:block/mekanical_factory_stress_port",
+      "x": 90
+    },
+    "facing=up": {
+      "model": "aenx_mekanical_create:block/mekanical_factory_stress_port",
+      "x": 270
+    },
+    "facing=north": {
+      "model": "aenx_mekanical_create:block/mekanical_factory_stress_port"
+    },
+    "facing=south": {
+      "model": "aenx_mekanical_create:block/mekanical_factory_stress_port",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "aenx_mekanical_create:block/mekanical_factory_stress_port",
+      "y": 270
+    },
+    "facing=east": {
+      "model": "aenx_mekanical_create:block/mekanical_factory_stress_port",
+      "y": 90
+    }
+  }
+}

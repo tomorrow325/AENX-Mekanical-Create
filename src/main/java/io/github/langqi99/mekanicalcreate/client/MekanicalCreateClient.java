@@ -1,7 +1,7 @@
-package io.github.langqi99.mekanicalcreate.client;
+package io.github.langqi99.aenx_mekanical_create.client;
 
-import io.github.langqi99.mekanicalcreate.client.ponder.MekanicalCreatePonderPlugin;
-import io.github.langqi99.mekanicalcreate.registry.ModMenus;
+import io.github.langqi99.aenx_mekanical_create.client.ponder.MekanicalCreatePonderPlugin;
+import io.github.langqi99.aenx_mekanical_create.registry.ModMenus;
 import net.createmod.ponder.foundation.PonderIndex;
 import net.minecraft.world.inventory.MenuType;
 import net.neoforged.api.distmarker.Dist;
@@ -10,7 +10,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
 @Mod(
-   value = "mekanicalcreate",
+   value = "aenx_mekanical_create",
    dist = {Dist.CLIENT}
 )
 public final class MekanicalCreateClient {

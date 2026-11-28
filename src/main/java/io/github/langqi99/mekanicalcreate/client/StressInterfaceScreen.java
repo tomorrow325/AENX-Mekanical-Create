@@ -1,7 +1,7 @@
-package io.github.langqi99.mekanicalcreate.client;
+package io.github.langqi99.aenx_mekanical_create.client;
 
-import io.github.langqi99.mekanicalcreate.content.MekanicalStressInterfaceMenu;
-import io.github.langqi99.mekanicalcreate.content.StressDemand;
+import io.github.langqi99.aenx_mekanical_create.content.MekanicalStressInterfaceMenu;
+import io.github.langqi99.aenx_mekanical_create.content.StressDemand;
 import mekanism.client.gui.GuiMekanism;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -26,18 +26,18 @@ public final class StressInterfaceScreen extends GuiMekanism<MekanicalStressInte
       int var9 = (this.width - this.imageWidth) / 2 + 8;
       int var10 = (this.height - this.imageHeight) / 2;
       var1.drawString(
-         this.font(), Component.translatable("gui.mekanicalcreate.stress_interface.values", new Object[]{var5, var7}), var9, var10 + 16, 4210752, false
+         this.font(), Component.translatable("gui.aenx_mekanical_create.stress_interface.values", new Object[]{var5, var7}), var9, var10 + 16, 4210752, false
       );
       MutableComponent var11;
       int var12;
       if (var5 > 0L && var7 < var5) {
-         var11 = Component.translatable("gui.mekanicalcreate.stress_interface.starved");
+         var11 = Component.translatable("gui.aenx_mekanical_create.stress_interface.starved");
          var12 = 11674146;
       } else if (var5 > 0L && var7 >= Math.round((double)var5 * 1.5)) {
-         var11 = Component.translatable("gui.mekanicalcreate.stress_interface.overclocked");
+         var11 = Component.translatable("gui.aenx_mekanical_create.stress_interface.overclocked");
          var12 = 3046706;
       } else {
-         var11 = Component.translatable("gui.mekanicalcreate.stress_interface.normal");
+         var11 = Component.translatable("gui.aenx_mekanical_create.stress_interface.normal");
          var12 = 4210752;
       }
 
@@ -46,7 +46,7 @@ public final class StressInterfaceScreen extends GuiMekanism<MekanicalStressInte
       double var14 = StressDemand.speedFactor(var13) * 100.0;
       var1.drawString(
          this.font(),
-         Component.translatable("gui.mekanicalcreate.stress_interface.rpm", new Object[]{String.format("%.0f", Math.abs(var13)), String.format("%.0f", var14)}),
+         Component.translatable("gui.aenx_mekanical_create.stress_interface.rpm", new Object[]{String.format("%.0f", Math.abs(var13)), String.format("%.0f", var14)}),
          var9,
          var10 + 52,
          4210752,

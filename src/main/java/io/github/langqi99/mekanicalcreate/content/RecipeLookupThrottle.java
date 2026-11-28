@@ -1,4 +1,4 @@
-package io.github.langqi99.mekanicalcreate.content;
+package io.github.langqi99.aenx_mekanical_create.content;
 
 final class RecipeLookupThrottle {
    static final int QUIET_TICKS = 1;

@@ -1,4 +1,4 @@
-package io.github.langqi99.mekanicalcreate.content;
+package io.github.langqi99.aenx_mekanical_create.content;
 
 final class CreateSifterIds {
    static final String NAMESPACE = "createsifter";

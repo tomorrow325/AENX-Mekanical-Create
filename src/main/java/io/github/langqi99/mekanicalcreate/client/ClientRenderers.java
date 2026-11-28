@@ -1,7 +1,7 @@
-package io.github.langqi99.mekanicalcreate.client;
+package io.github.langqi99.aenx_mekanical_create.client;
 
-import io.github.langqi99.mekanicalcreate.registry.ModBlockEntities;
-import io.github.langqi99.mekanicalcreate.registry.ModStress;
+import io.github.langqi99.aenx_mekanical_create.registry.ModBlockEntities;
+import io.github.langqi99.aenx_mekanical_create.registry.ModStress;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -10,7 +10,7 @@ import net.neoforged.fml.common.EventBusSubscriber.Bus;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers;
 
 @EventBusSubscriber(
-   modid = "mekanicalcreate",
+   modid = "aenx_mekanical_create",
    bus = Bus.MOD,
    value = {Dist.CLIENT}
 )

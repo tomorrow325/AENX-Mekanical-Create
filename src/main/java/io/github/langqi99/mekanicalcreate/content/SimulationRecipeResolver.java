@@ -1,4 +1,4 @@
-package io.github.langqi99.mekanicalcreate.content;
+package io.github.langqi99.aenx_mekanical_create.content;
 
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllRecipeTypes;
@@ -9,8 +9,8 @@ import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
 import com.simibubi.create.content.processing.sequenced.SequencedAssemblyRecipe;
 import com.simibubi.create.content.processing.sequenced.SequencedRecipe;
 import com.simibubi.create.foundation.recipe.RecipeApplier;
-import io.github.langqi99.mekanicalcreate.MekanicalConfig;
-import io.github.langqi99.mekanicalcreate.MekanicalCreate;
+import io.github.langqi99.aenx_mekanical_create.MekanicalConfig;
+import io.github.langqi99.aenx_mekanical_create.MekanicalCreate;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -795,7 +795,7 @@ public final class SimulationRecipeResolver {
       for (SimulationRecipeResolver.Candidate var7 : var1) {
          ResourceLocation var8 = ResourceLocation.fromNamespaceAndPath(var7.id.getNamespace(), var7.id.getPath() + "/" + var5);
          List var9 = mergeDisplayInputs(var7.requirements);
-         String var10 = "jei.mekanicalcreate.process." + var7.process;
+         String var10 = "jei.aenx_mekanical_create.process." + var7.process;
          var0.add(
             new SimulationRecipeResolver.DisplayRecipe(
                var8,
@@ -1766,7 +1766,7 @@ public final class SimulationRecipeResolver {
    }
 
    private static ResourceLocation derivedId(ResourceLocation var0, String var1) {
-      return ResourceLocation.fromNamespaceAndPath(var0.getNamespace(), var0.getPath() + "/mekanicalcreate_" + var1);
+      return ResourceLocation.fromNamespaceAndPath(var0.getNamespace(), var0.getPath() + "/aenx_mekanical_create_" + var1);
    }
 
    private static record CachedResolution(List<SimulationRecipeResolver.Candidate> candidates) {

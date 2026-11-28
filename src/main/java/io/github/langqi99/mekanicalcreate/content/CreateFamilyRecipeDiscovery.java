@@ -1,8 +1,8 @@
-package io.github.langqi99.mekanicalcreate.content;
+package io.github.langqi99.aenx_mekanical_create.content;
 
 import com.simibubi.create.content.kinetics.base.IRotate;
 import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
-import io.github.langqi99.mekanicalcreate.MekanicalCreate;
+import io.github.langqi99.aenx_mekanical_create.MekanicalCreate;
 import java.lang.reflect.GenericArrayType;
 import java.lang.reflect.Method;
 import java.lang.reflect.ParameterizedType;

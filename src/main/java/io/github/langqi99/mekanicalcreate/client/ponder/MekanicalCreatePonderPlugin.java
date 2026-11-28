@@ -1,6 +1,6 @@
-package io.github.langqi99.mekanicalcreate.client.ponder;
+package io.github.langqi99.aenx_mekanical_create.client.ponder;
 
-import io.github.langqi99.mekanicalcreate.registry.ModBlocks;
+import io.github.langqi99.aenx_mekanical_create.registry.ModBlocks;
 import mekanism.common.registries.MekanismBlocks;
 import net.createmod.ponder.api.registration.PonderPlugin;
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
@@ -13,7 +13,7 @@ public final class MekanicalCreatePonderPlugin implements PonderPlugin {
    }
 
    public String getModId() {
-      return "mekanicalcreate";
+      return "aenx_mekanical_create";
    }
 
    public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> var1) {

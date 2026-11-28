@@ -1,14 +1,14 @@
-package io.github.langqi99.mekanicalcreate.registry;
+package io.github.langqi99.aenx_mekanical_create.registry;
 
-import io.github.langqi99.mekanicalcreate.ModLang;
-import io.github.langqi99.mekanicalcreate.content.BlockMekanicalFactoryPort;
-import io.github.langqi99.mekanicalcreate.content.BlockMekanicalMachine;
-import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryCasingBlockEntity;
-import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryControllerBlockEntity;
-import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryPortBlockEntity;
-import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryUpgradeCoreBlockEntity;
-import io.github.langqi99.mekanicalcreate.content.ModBlockShapes;
-import io.github.langqi99.mekanicalcreate.content.SimulationChamberBlockEntity;
+import io.github.langqi99.aenx_mekanical_create.ModLang;
+import io.github.langqi99.aenx_mekanical_create.content.BlockMekanicalFactoryPort;
+import io.github.langqi99.aenx_mekanical_create.content.BlockMekanicalMachine;
+import io.github.langqi99.aenx_mekanical_create.content.MekanicalFactoryCasingBlockEntity;
+import io.github.langqi99.aenx_mekanical_create.content.MekanicalFactoryControllerBlockEntity;
+import io.github.langqi99.aenx_mekanical_create.content.MekanicalFactoryPortBlockEntity;
+import io.github.langqi99.aenx_mekanical_create.content.MekanicalFactoryUpgradeCoreBlockEntity;
+import io.github.langqi99.aenx_mekanical_create.content.ModBlockShapes;
+import io.github.langqi99.aenx_mekanical_create.content.SimulationChamberBlockEntity;
 import mekanism.api.tier.BaseTier;
 import mekanism.common.attachments.component.AttachedEjector;
 import mekanism.common.attachments.component.AttachedSideConfig;
@@ -38,7 +38,7 @@ import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 
 public final class ModBlocks {
-   private static final BlockDeferredRegister BLOCKS = new BlockDeferredRegister("mekanicalcreate");
+   private static final BlockDeferredRegister BLOCKS = new BlockDeferredRegister("aenx_mekanical_create");
    public static final Machine<SimulationChamberBlockEntity> SIMULATION_CHAMBER_TYPE = (Machine<SimulationChamberBlockEntity>)((MachineBuilder)((MachineBuilder)((MachineBuilder)((MachineBuilder)((MachineBuilder)((MachineBuilder)MachineBuilder.createMachine(
                            () -> ModBlockEntities.SIMULATION_CHAMBER, ModLang.DESCRIPTION_SIMULATION_CHAMBER
                         )

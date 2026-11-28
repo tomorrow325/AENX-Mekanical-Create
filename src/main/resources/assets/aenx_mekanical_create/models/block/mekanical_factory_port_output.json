@@ -1,0 +1,7 @@
+{
+  "parent": "mekanism:block/template/cube_all_led",
+  "textures": {
+    "all": "aenx_mekanical_create:block/factory/mekanical_factory_port_output",
+    "led": "aenx_mekanical_create:block/factory/mekanical_factory_port_output_led"
+  }
+}

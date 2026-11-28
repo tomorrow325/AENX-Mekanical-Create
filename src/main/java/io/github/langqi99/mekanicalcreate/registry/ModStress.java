@@ -1,7 +1,7 @@
-package io.github.langqi99.mekanicalcreate.registry;
+package io.github.langqi99.aenx_mekanical_create.registry;
 
-import io.github.langqi99.mekanicalcreate.content.FactoryStressPortBlock;
-import io.github.langqi99.mekanicalcreate.content.FactoryStressPortBlockEntity;
+import io.github.langqi99.aenx_mekanical_create.content.FactoryStressPortBlock;
+import io.github.langqi99.aenx_mekanical_create.content.FactoryStressPortBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -19,9 +19,9 @@ import net.neoforged.neoforge.registries.DeferredRegister.Items;
 
 public final class ModStress {
    public static final String STRESS_PORT_ID = "mekanical_factory_stress_port";
-   private static final Blocks BLOCKS = DeferredRegister.createBlocks("mekanicalcreate");
-   private static final Items ITEMS = DeferredRegister.createItems("mekanicalcreate");
-   private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, "mekanicalcreate");
+   private static final Blocks BLOCKS = DeferredRegister.createBlocks("aenx_mekanical_create");
+   private static final Items ITEMS = DeferredRegister.createItems("aenx_mekanical_create");
+   private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, "aenx_mekanical_create");
    public static final DeferredHolder<Block, FactoryStressPortBlock> STRESS_PORT = BLOCKS.register(
       "mekanical_factory_stress_port",
       () -> new FactoryStressPortBlock(

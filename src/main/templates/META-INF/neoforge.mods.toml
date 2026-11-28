@@ -1,22 +1,21 @@
 modLoader="javafml"
 loaderVersion="${loader_version_range}"
 license="${mod_license}"
-issueTrackerURL="https://github.com/LangQi99/Mekanical-Create/issues"
+issueTrackerURL="https://github.com/tomorrow325/AENX-Mekanical-Create/issues"
 
 [[mods]]
 modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
-updateJSONURL="https://raw.githubusercontent.com/LangQi99/Mekanical-Create/main/docs/update.json"
-displayURL="https://github.com/LangQi99/Mekanical-Create"
-logoFile="mekanicalcreate.png"
+displayURL="https://github.com/tomorrow325/AENX-Mekanical-Create"
+logoFile="aenx_mekanical_create.png"
 logoBlur=false
-credits="Built with Create, Mekanism, NeoForge, Ponder, and JEI. Thanks to the community testers who helped shape the factories."
+credits="Based on Mekanical Create by LangQi99 (MIT). Built with Create, Mekanism, NeoForge, Ponder, and JEI."
 authors="${mod_authors}"
 description='''
-通用动力（Mekanical Create）是连接 Create 与 Mekanism 的跨模组附属：使用 Mekanism 风格的工厂、能量与物流系统，集中执行 Create 加工、序列组装和流体配方，并提供可扩展的多方块工厂。
+AENX-Mekanical-Create 是 AENX 团队基于 LangQi99 的 Mekanical Create（MIT）反编译重建并更名的分支：连接 Create 与 Mekanism 的跨模组附属——使用 Mekanism 风格的工厂、能量与物流系统，集中执行 Create 加工、序列组装和流体配方，并提供可扩展的多方块工厂。
 
-Mekanical Create bridges Create and Mekanism by running Create processing, sequenced assembly, and fluid recipes inside Mekanism-style powered factories, including an expandable multiblock factory.
+AENX-Mekanical-Create is the AENX-team fork of LangQi99's Mekanical Create (MIT), decompiled and rebranded: bridging Create and Mekanism by running Create processing, sequenced assembly, and fluid recipes inside Mekanism-style powered factories, including an expandable multiblock factory.
 '''
 
 [[dependencies.${mod_id}]]
@@ -36,7 +35,7 @@ Mekanical Create bridges Create and Mekanism by running Create processing, seque
 [[dependencies.${mod_id}]]
     modId="create"
     type="required"
-    reason="Mekanical Create executes Create processing recipes."
+    reason="AENX-Mekanical-Create executes Create processing recipes."
     versionRange="[6.0.10,6.1.0)"
     ordering="AFTER"
     side="BOTH"
@@ -44,7 +43,7 @@ Mekanical Create bridges Create and Mekanism by running Create processing, seque
 [[dependencies.${mod_id}]]
     modId="mekanism"
     type="required"
-    reason="Mekanical Create is a Mekanism and Create addon."
+    reason="AENX-Mekanical-Create is a Mekanism and Create addon."
     versionRange="[10.7.19,10.8.0)"
     ordering="AFTER"
     side="BOTH"

@@ -1,6 +1,6 @@
-package io.github.langqi99.mekanicalcreate.content;
+package io.github.langqi99.aenx_mekanical_create.content;
 
-import io.github.langqi99.mekanicalcreate.registry.ModMenus;
+import io.github.langqi99.aenx_mekanical_create.registry.ModMenus;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import net.minecraft.world.entity.player.Inventory;
 

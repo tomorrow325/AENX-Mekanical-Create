@@ -1,10 +1,10 @@
-package io.github.langqi99.mekanicalcreate.registry;
+package io.github.langqi99.aenx_mekanical_create.registry;
 
-import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryCasingBlockEntity;
-import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryControllerBlockEntity;
-import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryPortBlockEntity;
-import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryUpgradeCoreBlockEntity;
-import io.github.langqi99.mekanicalcreate.content.SimulationChamberBlockEntity;
+import io.github.langqi99.aenx_mekanical_create.content.MekanicalFactoryCasingBlockEntity;
+import io.github.langqi99.aenx_mekanical_create.content.MekanicalFactoryControllerBlockEntity;
+import io.github.langqi99.aenx_mekanical_create.content.MekanicalFactoryPortBlockEntity;
+import io.github.langqi99.aenx_mekanical_create.content.MekanicalFactoryUpgradeCoreBlockEntity;
+import io.github.langqi99.aenx_mekanical_create.content.SimulationChamberBlockEntity;
 import mekanism.common.capabilities.Capabilities;
 import mekanism.common.registration.impl.TileEntityTypeDeferredRegister;
 import mekanism.common.registration.impl.TileEntityTypeRegistryObject;
@@ -13,7 +13,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 
 public final class ModBlockEntities {
-   private static final TileEntityTypeDeferredRegister TYPES = new TileEntityTypeDeferredRegister("mekanicalcreate");
+   private static final TileEntityTypeDeferredRegister TYPES = new TileEntityTypeDeferredRegister("aenx_mekanical_create");
    public static final TileEntityTypeRegistryObject<SimulationChamberBlockEntity> SIMULATION_CHAMBER = TYPES.mekBuilder(
          ModBlocks.SIMULATION_CHAMBER, SimulationChamberBlockEntity::new
       )

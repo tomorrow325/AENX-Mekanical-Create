@@ -1,0 +1,8 @@
+{
+  "parent": "mekanism:block/machine_front_led",
+  "textures": {
+    "sides": "mekanism:block/induction_casing",
+    "front": "aenx_mekanical_create:block/factory/mekanical_factory_multiblock_controller_front",
+    "front_led": "aenx_mekanical_create:block/factory/mekanical_factory_multiblock_controller_front_led"
+  }
+}

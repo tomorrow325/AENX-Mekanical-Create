@@ -1,7 +1,7 @@
-package io.github.langqi99.mekanicalcreate.content;
+package io.github.langqi99.aenx_mekanical_create.content;
 
 import com.simibubi.create.content.kinetics.base.IRotate;
-import io.github.langqi99.mekanicalcreate.registry.ModStress;
+import io.github.langqi99.aenx_mekanical_create.registry.ModStress;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
@@ -65,7 +65,7 @@ public class FactoryStressPortBlock extends Block implements EntityBlock, IRotat
          var4.openMenu(
             new SimpleMenuProvider(
                (var1x, var2x, var3x) -> new MekanicalStressInterfaceMenu(var1x, var2x, var6),
-               Component.translatable("gui.mekanicalcreate.stress_interface.title")
+               Component.translatable("gui.aenx_mekanical_create.stress_interface.title")
             ),
             var3
          );

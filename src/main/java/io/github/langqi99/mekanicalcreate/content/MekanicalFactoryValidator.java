@@ -1,6 +1,6 @@
-package io.github.langqi99.mekanicalcreate.content;
+package io.github.langqi99.aenx_mekanical_create.content;
 
-import io.github.langqi99.mekanicalcreate.registry.ModBlocks;
+import io.github.langqi99.aenx_mekanical_create.registry.ModBlocks;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import mekanism.common.lib.math.voxel.VoxelCuboid;
 import mekanism.common.lib.multiblock.CuboidStructureValidator;
@@ -35,7 +35,7 @@ public final class MekanicalFactoryValidator extends CuboidStructureValidator<Me
       BlockEntity var6 = (BlockEntity)this.structure.getTile(var2);
       boolean var7 = var6 instanceof MekanicalFactoryControllerBlockEntity;
       if (this.foundController && var7) {
-         return FormationResult.fail(Component.translatable("multiblock.mekanicalcreate.invalid.controller_conflict"), true);
+         return FormationResult.fail(Component.translatable("multiblock.aenx_mekanical_create.invalid.controller_conflict"), true);
       } else {
          this.foundController |= var7;
          this.foundPort |= var6 instanceof MekanicalFactoryPortBlockEntity;
@@ -77,9 +77,9 @@ public final class MekanicalFactoryValidator extends CuboidStructureValidator<Me
 
    public FormationResult postcheck(MekanicalFactoryMultiblockData var1, Long2ObjectMap<ChunkAccess> var2) {
       if (!this.foundController) {
-         return FormationResult.fail(Component.translatable("multiblock.mekanicalcreate.invalid.no_controller"));
+         return FormationResult.fail(Component.translatable("multiblock.aenx_mekanical_create.invalid.no_controller"));
       } else if (!this.foundPort) {
-         return FormationResult.fail(Component.translatable("multiblock.mekanicalcreate.invalid.no_port"));
+         return FormationResult.fail(Component.translatable("multiblock.aenx_mekanical_create.invalid.no_port"));
       } else {
          var1.setUpgradeCoreCounts(this.speedCores, this.energyCores, this.fluidCores, this.catalystCores);
          return FormationResult.SUCCESS;

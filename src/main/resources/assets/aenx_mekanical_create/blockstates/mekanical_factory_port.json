@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "mode=input": { "model": "aenx_mekanical_create:block/mekanical_factory_port_input" },
+    "mode=output": { "model": "aenx_mekanical_create:block/mekanical_factory_port_output" },
+    "mode=catalyst": { "model": "aenx_mekanical_create:block/mekanical_factory_port_catalyst" },
+    "mode=energy": { "model": "aenx_mekanical_create:block/mekanical_factory_port_energy" }
+  }
+}

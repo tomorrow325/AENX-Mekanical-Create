@@ -1,4 +1,4 @@
-package io.github.langqi99.mekanicalcreate.content;
+package io.github.langqi99.aenx_mekanical_create.content;
 
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
@@ -24,7 +24,7 @@ public enum MekanicalFactoryPortMode implements StringRepresentable {
    }
 
    public Component getTextComponent() {
-      return Component.translatable("port_mode.mekanicalcreate." + this.getSerializedName()).withStyle(this.color);
+      return Component.translatable("port_mode.aenx_mekanical_create." + this.getSerializedName()).withStyle(this.color);
    }
 
    @NotNull

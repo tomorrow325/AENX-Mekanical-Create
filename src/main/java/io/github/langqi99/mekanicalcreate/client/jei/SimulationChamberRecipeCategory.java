@@ -1,7 +1,7 @@
-package io.github.langqi99.mekanicalcreate.client.jei;
+package io.github.langqi99.aenx_mekanical_create.client.jei;
 
 import com.mojang.serialization.Codec;
-import io.github.langqi99.mekanicalcreate.content.SimulationRecipeResolver;
+import io.github.langqi99.aenx_mekanical_create.content.SimulationRecipeResolver;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -43,10 +43,10 @@ import org.jetbrains.annotations.Nullable;
 
 public final class SimulationChamberRecipeCategory extends BaseRecipeCategory<SimulationRecipeResolver.DisplayRecipe> {
    public static final RecipeType<SimulationRecipeResolver.DisplayRecipe> TYPE = RecipeType.create(
-      "mekanicalcreate", "simulation_chamber", SimulationRecipeResolver.DisplayRecipe.class
+      "aenx_mekanical_create", "simulation_chamber", SimulationRecipeResolver.DisplayRecipe.class
    );
    public static final RecipeType<SimulationRecipeResolver.DisplayRecipe> FLUID_TYPE = RecipeType.create(
-      "mekanicalcreate", "fluid_mekanical_factory", SimulationRecipeResolver.DisplayRecipe.class
+      "aenx_mekanical_create", "fluid_mekanical_factory", SimulationRecipeResolver.DisplayRecipe.class
    );
    private static final int HEIGHT = 106;
    private static final int COMPACT_HEIGHT = 106;
@@ -81,7 +81,7 @@ public final class SimulationChamberRecipeCategory extends BaseRecipeCategory<Si
       super(
          var1,
          var3 ? FLUID_TYPE : TYPE,
-         Component.translatable(var3 ? "jei.mekanicalcreate.fluid_mekanical_factory" : "jei.mekanicalcreate.simulation_chamber"),
+         Component.translatable(var3 ? "jei.aenx_mekanical_create.fluid_mekanical_factory" : "jei.aenx_mekanical_create.simulation_chamber"),
          var1.createDrawableIngredient(VanillaTypes.ITEM_STACK, var2),
          0,
          0,
@@ -124,11 +124,11 @@ public final class SimulationChamberRecipeCategory extends BaseRecipeCategory<Si
       var1.setShapeless();
       this.initItem(var1, RecipeIngredientRole.CATALYST, this.moduleSlot, List.of(var2.module()))
          .setSlotName("module")
-         .addTooltipCallback((var0, var1x) -> var1x.add(Component.translatable("jei.mekanicalcreate.slot.module").withStyle(ChatFormatting.AQUA)));
+         .addTooltipCallback((var0, var1x) -> var1x.add(Component.translatable("jei.aenx_mekanical_create.slot.module").withStyle(ChatFormatting.AQUA)));
       if (!var2.condition().isEmpty()) {
          this.initItem(var1, RecipeIngredientRole.CATALYST, this.conditionSlot, List.of(var2.condition()))
             .setSlotName("condition")
-            .addTooltipCallback((var0, var1x) -> var1x.add(Component.translatable("jei.mekanicalcreate.slot.condition").withStyle(ChatFormatting.AQUA)));
+            .addTooltipCallback((var0, var1x) -> var1x.add(Component.translatable("jei.aenx_mekanical_create.slot.condition").withStyle(ChatFormatting.AQUA)));
       }
 
       int var4 = Math.min(var2.inputs().size(), this.inputSlots.size());
@@ -138,7 +138,7 @@ public final class SimulationChamberRecipeCategory extends BaseRecipeCategory<Si
          RecipeIngredientRole var7 = var6.consumed() ? RecipeIngredientRole.INPUT : RecipeIngredientRole.CATALYST;
          IRecipeSlotBuilder var8 = this.initItem(var1, var7, this.inputSlots.get(var5), withCount(var6)).setSlotName("material_" + var5);
          if (!var6.consumed()) {
-            var8.addTooltipCallback((var0, var1x) -> var1x.add(Component.translatable("jei.mekanicalcreate.not_consumed").withStyle(ChatFormatting.GRAY)));
+            var8.addTooltipCallback((var0, var1x) -> var1x.add(Component.translatable("jei.aenx_mekanical_create.not_consumed").withStyle(ChatFormatting.GRAY)));
          }
       }
 
@@ -173,7 +173,7 @@ public final class SimulationChamberRecipeCategory extends BaseRecipeCategory<Si
          if (var9.chance() < 0.9999F) {
             var10.addTooltipCallback(
                (var1x, var2x) -> var2x.add(
-                     Component.translatable("jei.mekanicalcreate.chance", new Object[]{TextUtils.getPercent((double)var9.chance())})
+                     Component.translatable("jei.aenx_mekanical_create.chance", new Object[]{TextUtils.getPercent((double)var9.chance())})
                         .withStyle(ChatFormatting.GOLD)
                   )
             );
@@ -204,7 +204,7 @@ public final class SimulationChamberRecipeCategory extends BaseRecipeCategory<Si
       if (var1.sequenceSteps() > 0) {
          var3.drawString(
             var6,
-            Component.translatable("jei.mekanicalcreate.sequence_summary", new Object[]{var1.sequenceSteps(), var1.loops()}),
+            Component.translatable("jei.aenx_mekanical_create.sequence_summary", new Object[]{var1.sequenceSteps(), var1.loops()}),
             this.supportsFluids ? this.compactTextX : this.inputX,
             this.supportsFluids ? 94 : 96,
             -10461088,

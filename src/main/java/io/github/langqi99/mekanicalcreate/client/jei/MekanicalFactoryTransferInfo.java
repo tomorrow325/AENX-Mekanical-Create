@@ -1,8 +1,8 @@
-package io.github.langqi99.mekanicalcreate.client.jei;
+package io.github.langqi99.aenx_mekanical_create.client.jei;
 
-import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryContainer;
-import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryControllerBlockEntity;
-import io.github.langqi99.mekanicalcreate.content.SimulationRecipeResolver;
+import io.github.langqi99.aenx_mekanical_create.content.MekanicalFactoryContainer;
+import io.github.langqi99.aenx_mekanical_create.content.MekanicalFactoryControllerBlockEntity;
+import io.github.langqi99.aenx_mekanical_create.content.SimulationRecipeResolver;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;

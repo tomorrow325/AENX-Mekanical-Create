@@ -1,8 +1,8 @@
-package io.github.langqi99.mekanicalcreate.content;
+package io.github.langqi99.aenx_mekanical_create.content;
 
 import com.simibubi.create.AllBlocks;
-import io.github.langqi99.mekanicalcreate.MekanicalConfig;
-import io.github.langqi99.mekanicalcreate.registry.ModBlocks;
+import io.github.langqi99.aenx_mekanical_create.MekanicalConfig;
+import io.github.langqi99.aenx_mekanical_create.registry.ModBlocks;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;

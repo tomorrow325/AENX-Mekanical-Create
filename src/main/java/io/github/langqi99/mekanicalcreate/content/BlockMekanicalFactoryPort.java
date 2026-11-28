@@ -1,4 +1,4 @@
-package io.github.langqi99.mekanicalcreate.content;
+package io.github.langqi99.aenx_mekanical_create.content;
 
 import java.util.function.UnaryOperator;
 import mekanism.common.block.prefab.BlockBasicMultiblock;

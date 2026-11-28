@@ -1,6 +1,6 @@
-package io.github.langqi99.mekanicalcreate.content;
+package io.github.langqi99.aenx_mekanical_create.content;
 
-import io.github.langqi99.mekanicalcreate.MekanicalCreate;
+import io.github.langqi99.aenx_mekanical_create.MekanicalCreate;
 import mekanism.common.lib.multiblock.MultiblockManager;
 import mekanism.common.tile.prefab.TileEntityMultiblock;
 import net.minecraft.core.BlockPos;

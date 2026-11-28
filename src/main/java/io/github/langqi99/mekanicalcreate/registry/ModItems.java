@@ -1,4 +1,4 @@
-package io.github.langqi99.mekanicalcreate.registry;
+package io.github.langqi99.aenx_mekanical_create.registry;
 
 import mekanism.common.item.block.ItemBlockTooltip;
 import net.minecraft.core.registries.Registries;
@@ -10,11 +10,11 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ModItems {
-   private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, "mekanicalcreate");
+   private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, "aenx_mekanical_create");
    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MAIN_TAB = TABS.register(
       "main",
       () -> CreativeModeTab.builder()
-            .title(Component.translatable("itemGroup.mekanicalcreate"))
+            .title(Component.translatable("itemGroup.aenx_mekanical_create"))
             .icon(() -> ((ItemBlockTooltip)ModBlocks.SIMULATION_CHAMBER.asItem()).getDefaultInstance())
             .displayItems((var0, var1) -> {
                var1.accept(ModBlocks.SIMULATION_CHAMBER.asItem());

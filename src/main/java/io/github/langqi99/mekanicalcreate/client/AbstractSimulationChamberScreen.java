@@ -1,6 +1,6 @@
-package io.github.langqi99.mekanicalcreate.client;
+package io.github.langqi99.aenx_mekanical_create.client;
 
-import io.github.langqi99.mekanicalcreate.content.SimulationChamberBlockEntity;
+import io.github.langqi99.aenx_mekanical_create.content.SimulationChamberBlockEntity;
 import mekanism.client.gui.GuiConfigurableTile;
 import mekanism.client.gui.element.GuiElement;
 import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
@@ -82,7 +82,7 @@ abstract class AbstractSimulationChamberScreen<TILE extends SimulationChamberBlo
                   var1.renderTooltip(
                      this.font(),
                      Component.translatable(
-                        "gui.mekanicalcreate.parallel_lanes.tooltip",
+                        "gui.aenx_mekanical_create.parallel_lanes.tooltip",
                         new Object[]{
                            ((SimulationChamberBlockEntity)AbstractSimulationChamberScreen.this.tile).getActiveLaneCount(),
                            ((SimulationChamberBlockEntity)AbstractSimulationChamberScreen.this.tile).getRunningLaneCount(),
