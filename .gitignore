@@ -1,0 +1,26 @@
+# Gradle
+.gradle/
+build/
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+bin/
+
+# Runs / generated data
+run/
+runs/
+run-data/
+replay*.txt
+src/generated/
+
+# Misc
+out/
+*.log
+.DS_Store

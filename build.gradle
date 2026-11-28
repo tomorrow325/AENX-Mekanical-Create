@@ -1,0 +1,130 @@
+plugins {
+    id 'java-library'
+    id 'idea'
+    id 'net.neoforged.moddev' version '2.0.143'
+}
+
+version = mod_version
+group = mod_group_id
+
+repositories {
+    mavenLocal()
+
+    // Create / Ponder / Catnip / Flywheel
+    maven { url = 'https://maven.createmod.net' }
+
+    // Mekanism (+ official addon modules)
+    maven { url = 'https://modmaven.dev/' }
+
+    // JEI
+    maven { url = 'https://maven.blamejared.com/' }
+}
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = project.neo_version
+
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+
+        data {
+            data()
+            programArguments.addAll '--mod', project.mod_id, '--all',
+                    '--output', file('src/generated/resources/').getAbsolutePath(),
+                    '--existing', file('src/main/resources/').getAbsolutePath()
+        }
+
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.DEBUG
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+}
+
+dependencies {
+    // ------------------------------------------------------------------
+    // Hard prerequisites
+    // ------------------------------------------------------------------
+    // Create ships flywheel/ponder/registrate through jarJar, so they must not
+    // be added at runtime a second time. transitive = false keeps only Create.
+    implementation("com.simibubi.create:create-${minecraft_version}:${create_version}") { transitive = false }
+
+    // Ponder is compile-only here; Create bundles it again at runtime.
+    compileOnly "net.createmod.ponder:ponder-neoforge:${ponder_version}+mc${minecraft_version}"
+
+    // Mekanism: main artifact carries api/common/client, all used by this mod.
+    implementation "mekanism:Mekanism:${mekanism_version}"
+
+    // ------------------------------------------------------------------
+    // Recipe viewers (optional integration)
+    // ------------------------------------------------------------------
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+    localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+
+    // Mekanism's official addon modules: their ores/materials feed the higher
+    // factory tiers at runtime (probed reflectively, never a compile dependency).
+    localRuntime "mekanism:Mekanism:${mekanism_version}:additions"
+    localRuntime "mekanism:Mekanism:${mekanism_version}:generators"
+    localRuntime "mekanism:Mekanism:${mekanism_version}:tools"
+}
+
+// Expands all declared replace properties in the mod metadata template.
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
+}
+
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}

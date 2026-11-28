@@ -1,0 +1,58 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+issueTrackerURL="https://github.com/LangQi99/Mekanical-Create/issues"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+updateJSONURL="https://raw.githubusercontent.com/LangQi99/Mekanical-Create/main/docs/update.json"
+displayURL="https://github.com/LangQi99/Mekanical-Create"
+logoFile="mekanicalcreate.png"
+logoBlur=false
+credits="Built with Create, Mekanism, NeoForge, Ponder, and JEI. Thanks to the community testers who helped shape the factories."
+authors="${mod_authors}"
+description='''
+通用动力（Mekanical Create）是连接 Create 与 Mekanism 的跨模组附属：使用 Mekanism 风格的工厂、能量与物流系统，集中执行 Create 加工、序列组装和流体配方，并提供可扩展的多方块工厂。
+
+Mekanical Create bridges Create and Mekanism by running Create processing, sequenced assembly, and fluid recipes inside Mekanism-style powered factories, including an expandable multiblock factory.
+'''
+
+[[dependencies.${mod_id}]]
+    modId="neoforge"
+    type="required"
+    versionRange="${neo_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="create"
+    type="required"
+    reason="Mekanical Create executes Create processing recipes."
+    versionRange="[6.0.10,6.1.0)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="mekanism"
+    type="required"
+    reason="Mekanical Create is a Mekanism and Create addon."
+    versionRange="[10.7.19,10.8.0)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="jei"
+    type="optional"
+    reason="JEI displays Mekanical Factory recipes and supports recipe transfer."
+    versionRange="[19.19,20)"
+    ordering="AFTER"
+    side="CLIENT"
