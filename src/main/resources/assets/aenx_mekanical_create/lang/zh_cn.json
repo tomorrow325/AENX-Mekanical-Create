@@ -79,7 +79,7 @@
   "jei.aenx_mekanical_create.registering": "正在加载工厂配方：%s / %s",
   "jei.aenx_mekanical_create.loading_failed": "工厂配方准备失败，请查看游戏日志",
   "gui.aenx_mekanical_create.shaft.no_rotation": "需要接入应力",
-  "gui.aenx_mekanical_create.stress_config.title": "传动配置",
+  "gui.aenx_mekanical_create.stress_config.title": "传动",
   "gui.aenx_mekanical_create.stress_config.current": "当前输入面：%s",
   "gui.aenx_mekanical_create.stress_config.face.none": "无",
   "gui.aenx_mekanical_create.stress_config.face.back": "后",
@@ -94,5 +94,6 @@
   "gui.aenx_mekanical_create.stress_config.warning": "⚠ 应力不足",
   "gui.aenx_mekanical_create.stress_config.warning.no_network": "应力不足：未耦合传动网络",
   "gui.aenx_mekanical_create.stress_config.warning.no_rotation": "应力不足：传动网络未转动（可能过载）",
-  "gui.aenx_mekanical_create.stress_config.face.front.locked": "正面为操作面，已锁定"
+  "gui.aenx_mekanical_create.stress_config.clear": "清空应力输入面",
+  "gui.aenx_mekanical_create.stress_config.clear_all": "设为无"
 }

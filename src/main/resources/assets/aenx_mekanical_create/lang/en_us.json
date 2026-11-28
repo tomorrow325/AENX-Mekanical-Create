@@ -79,7 +79,7 @@
   "jei.aenx_mekanical_create.registering": "Loading factory recipes: %s / %s",
   "jei.aenx_mekanical_create.loading_failed": "Factory recipes could not be prepared; see the game log",
   "gui.aenx_mekanical_create.shaft.no_rotation": "Requires stress",
-  "gui.aenx_mekanical_create.stress_config.title": "Stress Configuration",
+  "gui.aenx_mekanical_create.stress_config.title": "Stress",
   "gui.aenx_mekanical_create.stress_config.current": "Current input face: %s",
   "gui.aenx_mekanical_create.stress_config.face.none": "None",
   "gui.aenx_mekanical_create.stress_config.face.back": "Back",
@@ -94,5 +94,6 @@
   "gui.aenx_mekanical_create.stress_config.warning": "Stress shortage",
   "gui.aenx_mekanical_create.stress_config.warning.no_network": "Stress shortage: not coupled to a kinetic network",
   "gui.aenx_mekanical_create.stress_config.warning.no_rotation": "Stress shortage: network is not turning (possibly overloaded)",
-  "gui.aenx_mekanical_create.stress_config.face.front.locked": "Front is the operating face and locked"
+  "gui.aenx_mekanical_create.stress_config.clear": "Clear stress input face",
+  "gui.aenx_mekanical_create.stress_config.clear_all": "Set to none"
 }

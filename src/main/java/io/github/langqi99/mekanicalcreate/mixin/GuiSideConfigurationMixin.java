@@ -1,5 +1,6 @@
 package io.github.langqi99.mekanicalcreate.mixin;
 
+import io.github.langqi99.mekanicalcreate.client.GuiStressFaceButton;
 import io.github.langqi99.mekanicalcreate.client.GuiStressTypeTab;
 import io.github.langqi99.mekanicalcreate.client.StressPageAware;
 import io.github.langqi99.mekanicalcreate.content.BlockMekanicalMachine;
@@ -10,23 +11,23 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import mekanism.api.RelativeSide;
-import mekanism.api.text.EnumColor;
 import mekanism.client.gui.IGuiWrapper;
 import mekanism.client.gui.element.GuiElement;
 import mekanism.client.gui.element.GuiInnerScreen;
-import io.github.langqi99.mekanicalcreate.client.GuiStressFaceButton;
 import mekanism.client.gui.element.button.MekanismButton;
 import mekanism.client.gui.element.button.SideDataButton;
 import mekanism.client.gui.element.button.TooltipToggleButton;
 import mekanism.client.gui.element.tab.GuiConfigTypeTab;
 import mekanism.client.gui.element.window.GuiSideConfiguration;
+import mekanism.client.gui.tooltip.TooltipUtils;
 import mekanism.common.inventory.container.SelectedWindowData;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.tile.base.TileEntityMekanism;
+import mekanism.common.util.MekanismUtils;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -37,9 +38,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * 在 Mekanism 原生侧配置窗口（输入/输出配置）中为 4 级通用动力工厂追加"应力"子页面：
  * <ul>
- *   <li>子页签位于原生类型页签正下方（与原生 updateTabs 同一套布点公式，保证不与其他页签重叠）；</li>
- *   <li>应力面按钮复用原生 {@link BasicColorButton}，坐标与原生立方体面阵一致；</li>
- *   <li>点击子页签进入应力页（隐藏原生的面配置网格），点击任一原生类型页签切回。</li>
+ *   <li>子页签排在 Mekanism 侧配置 tab 的下方（同一布点公式，不与其他页签重叠）；</li>
+ *   <li>应力面按钮复用原生 BasicColorButton，坐标与原生立方体面阵一致，叠加相邻方块图标；</li>
+ *   <li>应力页提供原生样式的清空按钮（clear_sides）；</li>
+ *   <li>点击子页签进入应力页（隐藏原生网格），点击任一原生类型页签切回；</li>
+ *   <li>窗口标题在应力页显示为"传动"。</li>
  * </ul>
  */
 @Mixin(value = GuiSideConfiguration.class, remap = false)
@@ -55,8 +58,15 @@ public abstract class GuiSideConfigurationMixin implements StressPageAware {
 
     @Unique
     private boolean aenx$stressPage;
+
     @Unique
     private GuiStressTypeTab aenx$stressTab;
+
+    @Unique
+    private TooltipToggleButton aenx$vanillaClear;
+
+    @Unique
+    private TooltipToggleButton aenx$clearButton;
 
     @Unique
     private final List<GuiStressFaceButton> aenx$pageButtons = new ArrayList<>();
@@ -67,19 +77,39 @@ public abstract class GuiSideConfigurationMixin implements StressPageAware {
             return;
         }
         GuiElementInvoker invoker = (GuiElementInvoker) this;
-        // 应力子页签：排在原生类型页签与 Mekanism 侧配置 tab 的下方（第 index+1 槽，同一布点公式，不重叠）。
+        // 应力子页签：排在原生类型页签与 Mekanism 侧配置 tab 的下方（同一布点公式，不重叠）。
         int index = configTabs.size();
         aenx$stressTab = new GuiStressTypeTab(gui, this,
                 x + ((index + 1) < 4 ? -26 : 156), y + 2 + 28 * ((index + 1) % 4), (index + 1) < 4);
         invoker.aenx$addChild(aenx$stressTab);
-        // 应力面按钮：复用原生 BasicColorButton，坐标与原生立方体面阵完全一致。
+        // 应力面按钮：复用原生 BasicColorButton，坐标与原生立方体面阵完全一致（正面为操作面，不渲染）。
         aenx$addFaceButton(invoker, gui, machine, x + 67, y + 46, RelativeSide.TOP);
         aenx$addFaceButton(invoker, gui, machine, x + 67, y + 92, RelativeSide.BOTTOM);
-        aenx$addFaceButton(invoker, gui, machine, x + 67, y + 69, RelativeSide.FRONT);
         aenx$addFaceButton(invoker, gui, machine, x + 44, y + 92, RelativeSide.BACK);
         aenx$addFaceButton(invoker, gui, machine, x + 44, y + 69, RelativeSide.LEFT);
         aenx$addFaceButton(invoker, gui, machine, x + 90, y + 69, RelativeSide.RIGHT);
-        // 原版"选中消失"：应力页激活时隐藏本页签，切回原生页时恢复。
+        // 捕获 Mekanism 自己的清空按钮（应力页隐藏它，展示我们的应力清空按钮）。
+        for (var child : ((GuiElement) (Object) this).children()) {
+            if (child instanceof TooltipToggleButton toggle) {
+                aenx$vanillaClear = toggle;
+            }
+        }
+        // 清空按钮：复用原生 clear_sides 贴图，点击将应力输入面设为无。
+        aenx$clearButton = new TooltipToggleButton(gui, x + 136, y + 95, 14,
+                MekanismUtils.getResource(MekanismUtils.ResourceType.GUI_BUTTON, "clear_sides.png"),
+                () -> machine.getBlockState().getValue(BlockMekanicalMachine.SOCKET) != StressSocket.NONE,
+                (element, mouseX, mouseY) -> {
+                    aenx$clearStress(machine);
+                    return true;
+                },
+                (element, mouseX, mouseY) -> {
+                    aenx$clearStress(machine);
+                    return true;
+                },
+                TooltipUtils.create(Component.translatable("gui.aenx_mekanical_create.stress_config.clear")),
+                TooltipUtils.create(Component.translatable("gui.aenx_mekanical_create.stress_config.clear_all")));
+        aenx$clearButton.visible = false;
+        invoker.aenx$addChild(aenx$clearButton);
     }
 
     @Unique
@@ -92,43 +122,32 @@ public abstract class GuiSideConfigurationMixin implements StressPageAware {
     }
 
     @Unique
-    private static StressSocket aenx$socketFor(Direction front, RelativeSide side) {
-        Direction abs = side.getDirection(front);
-        if (abs == Direction.UP) {
-            return StressSocket.TOP;
+    private void aenx$clearStress(SimulationChamberBlockEntity machine) {
+        if (machine.getBlockState().getValue(BlockMekanicalMachine.SOCKET) != StressSocket.NONE) {
+            PacketDistributor.sendToServer(new SetStressSocketPayload(machine.getBlockPos(), StressSocket.NONE));
         }
-        if (abs == Direction.DOWN) {
-            return StressSocket.BOTTOM;
-        }
-        if (abs == front.getOpposite()) {
-            return StressSocket.BACK;
-        }
-        if (abs == front.getClockWise()) {
-            return StressSocket.RIGHT;
-        }
-        if (abs == front.getCounterClockWise()) {
-            return StressSocket.LEFT;
-        }
-        return StressSocket.NONE;
     }
 
     @Override
     public void aenx$setStressPage(boolean on) {
         aenx$stressPage = on;
-        if (aenx$stressTab != null) {
-            aenx$stressTab.visible = !on; // 与原生类型页签一致：当前页的页签消失
-        }
         for (SideDataButton button : sideConfigButtons.values()) {
             button.visible = !on;
         }
         ejectButton.visible = !on;
+        if (aenx$vanillaClear != null) {
+            aenx$vanillaClear.visible = !on;
+        }
         for (var child : ((GuiElement) (Object) this).children()) {
-            if (child instanceof GuiInnerScreen || child instanceof TooltipToggleButton) {
-                ((GuiElement) child).visible = !on;
+            if (child instanceof GuiInnerScreen screen) {
+                screen.visible = !on;
             }
         }
         for (GuiStressFaceButton button : aenx$pageButtons) {
             button.visible = on;
+        }
+        if (aenx$clearButton != null) {
+            aenx$clearButton.visible = on;
         }
     }
 
@@ -144,18 +163,9 @@ public abstract class GuiSideConfigurationMixin implements StressPageAware {
         }
     }
 
-    @Inject(method = "renderForeground", at = @At("TAIL"), remap = false)
-    public void aenx$renderStressPage(GuiGraphics graphics, int mouseX, int mouseY, CallbackInfo ci) {
-        if (!aenx$stressPage) {
-            return;
-        }
-        GuiElement self = (GuiElement) (Object) this;
-        // 覆盖原生标题（原生 renderForeground 已画出 "Configuration Type: X"），先铺底色再画我们的标题。
-        graphics.fill(self.getRelativeX() + 3, self.getRelativeY() + 3,
-                self.getRelativeX() + 153, self.getRelativeY() + 17, 0xFFC6C6C6);
-        self.drawTitleText(graphics, Component.translatable("gui.aenx_mekanical_create.stress_config.title"), 5);
-        // 底部 "Slots" 字样对应力子页面没有意义，铺底色隐藏。
-        graphics.fill(self.getRelativeX() + 3, self.getRelativeY() + 115,
-                self.getRelativeX() + 153, self.getRelativeY() + 131, 0xFFC6C6C6);
+    // 应力页激活时把窗口标题换成"传动"（其余情况下维持原值）。
+    @ModifyExpressionValue(method = "renderForeground", at = @At(value = "INVOKE", target = "Lmekanism/client/render/IFancyFontRenderer;drawTitleText(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/network/chat/Component;I)V"), remap = false)
+    public Component aenx$modifyTitle(Component original) {
+        return aenx$stressPage ? Component.translatable("gui.aenx_mekanical_create.stress_config.title") : original;
     }
 }
