@@ -8,6 +8,7 @@ import mekanism.api.RelativeSide;
 import mekanism.api.text.EnumColor;
 import mekanism.client.gui.IGuiWrapper;
 import mekanism.client.gui.element.button.BasicColorButton;
+import mekanism.client.gui.tooltip.TooltipUtils;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -75,8 +76,11 @@ public class GuiStressFaceButton extends BasicColorButton {
         if (machine.getBlockState().getValue(BlockMekanicalMachine.SOCKET) == socketFor(machine.getDirection(), side)) {
             graphics.renderOutline(getRelativeX(), getRelativeY(), width, height, 0xFFE0B32E);
         }
-        // 面名称：按钮上方居中（深色文字，浅色窗口底上清晰）。
-        graphics.drawCenteredString(font(), label, getRelativeX() + width / 2, getRelativeY() - 11, 0x404040);
+    }
+
+    @Override
+    public void updateTooltip(int mouseX, int mouseY) {
+        setTooltip(TooltipUtils.create(label));
     }
 
     /** 相对侧 → 绝对方向 → 应力输入面枚举。 */
