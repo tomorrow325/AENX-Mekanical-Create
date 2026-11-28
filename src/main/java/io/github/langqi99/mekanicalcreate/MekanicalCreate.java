@@ -10,7 +10,6 @@ import io.github.langqi99.mekanicalcreate.content.SimulationRecipeResolver;
 import io.github.langqi99.mekanicalcreate.registry.ModBlockEntities;
 import io.github.langqi99.mekanicalcreate.registry.ModBlocks;
 import io.github.langqi99.mekanicalcreate.registry.ModItems;
-import io.github.langqi99.mekanicalcreate.registry.ModStress;
 import io.github.langqi99.mekanicalcreate.registry.ModMenus;
 import mekanism.common.lib.multiblock.MultiblockManager;
 import net.minecraft.commands.Commands;
@@ -23,6 +22,9 @@ import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import io.github.langqi99.mekanicalcreate.network.SetStressSocketPayload;
 import org.slf4j.Logger;
 
 @Mod(MekanicalCreate.MOD_ID)
@@ -39,8 +41,12 @@ public final class MekanicalCreate {
         ModBlockEntities.register(modBus);
         ModMenus.register(modBus);
         ModItems.register(modBus);
-        ModStress.register(modBus);
         modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(MachineShaftPlacement::register));
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> {
+            PayloadRegistrar registrar = event.registrar("1");
+            registrar.playToServer(SetStressSocketPayload.TYPE, SetStressSocketPayload.STREAM_CODEC,
+                    SetStressSocketPayload::handle);
+        });
         NeoForge.EVENT_BUS.addListener(this::onDatapackSync);
         NeoForge.EVENT_BUS.addListener(this::registerCommands);
     }

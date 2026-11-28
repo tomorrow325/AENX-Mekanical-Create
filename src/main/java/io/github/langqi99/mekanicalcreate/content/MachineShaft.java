@@ -42,7 +42,7 @@ public final class MachineShaft extends KineticBlockEntity {
         BlockState previous = getBlockState();
         if (level != null && !level.isClientSide
                 && previous.getBlock() instanceof KineticMachineBlock block
-                && block.shaftFace(previous) != block.shaftFace(state)) {
+                && !java.util.Objects.equals(block.shaftFace(previous), block.shaftFace(state))) {
             changingConnections = true;
             try {
                 detachKinetics();
@@ -99,6 +99,11 @@ public final class MachineShaft extends KineticBlockEntity {
             }
         }
         notifyUpdate();
+    }
+
+    /** 当前应力需求（SU）。客户端经方块实体的更新标签同步。 */
+    public long demand() {
+        return demand;
     }
 
     public boolean canRun() {

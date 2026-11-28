@@ -3,7 +3,6 @@ package io.github.langqi99.mekanicalcreate.client;
 import dev.engine_room.flywheel.lib.model.baked.PartialModel;
 import io.github.langqi99.mekanicalcreate.MekanicalCreate;
 import io.github.langqi99.mekanicalcreate.registry.ModBlockEntities;
-import io.github.langqi99.mekanicalcreate.registry.ModStress;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -21,7 +20,6 @@ public final class ClientRenderers {
 
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerBlockEntityRenderer(ModStress.stressPortType(), StressInterfaceRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SIMULATION_CHAMBER.get(),
                 MachineShaftHubRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BASIC_MEKANICAL_FACTORY.get(),

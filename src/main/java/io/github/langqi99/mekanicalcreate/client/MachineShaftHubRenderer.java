@@ -27,6 +27,10 @@ public final class MachineShaftHubRenderer<T extends BlockEntity & KineticMachin
             return;
         }
         Direction face = block.shaftFace(state);
+        if (face == null) {
+            // 输入面为“无”：机器未耦合任何面，不渲染轴座。
+            return;
+        }
         renderEnd(machine.shaft(), state, face, pose, buffers, light);
         if (block.hasOppositeShaft()) {
             renderEnd(machine.shaft(), state, face.getOpposite(), pose, buffers, light);
