@@ -79,7 +79,7 @@
   "jei.aenx_mekanical_create.registering": "Loading factory recipes: %s / %s",
   "jei.aenx_mekanical_create.loading_failed": "Factory recipes could not be prepared; see the game log",
   "block.aenx_mekanical_create.mekanical_factory_stress_port": "Mekanical Stress Interface",
-  "gui.aenx_mekanical_create.shaft.generation": "Shaft generation: %s FE/t",
+  "gui.aenx_mekanical_create.shaft.no_rotation": "Requires rotation (%s SU)",
   "gui.aenx_mekanical_create.stress_interface.title": "Mekanical Stress Interface",
   "gui.aenx_mekanical_create.stress_interface.values": "Stress: %s / %s SU",
   "gui.aenx_mekanical_create.stress_interface.starved": "Network overloaded",
