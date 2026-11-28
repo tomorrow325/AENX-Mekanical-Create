@@ -164,8 +164,8 @@ public abstract class GuiSideConfigurationMixin implements StressPageAware {
     }
 
     // 应力页激活时把窗口标题换成"传动"（其余情况下维持原值）。
-    @ModifyExpressionValue(method = "renderForeground", at = @At(value = "INVOKE", target = "Lmekanism/client/render/IFancyFontRenderer;drawTitleText(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/network/chat/Component;I)V"), remap = false)
-    public Component aenx$modifyTitle(Component original) {
+    @ModifyExpressionValue(method = "renderForeground", at = @At(value = "INVOKE", target = "Lmekanism/common/MekanismLang;translate([Ljava/lang/Object;)Lnet/minecraft/network/chat/MutableComponent;"), remap = false)
+    public net.minecraft.network.chat.MutableComponent aenx$modifyTitle(net.minecraft.network.chat.MutableComponent original) {
         return aenx$stressPage ? Component.translatable("gui.aenx_mekanical_create.stress_config.title") : original;
     }
 }
