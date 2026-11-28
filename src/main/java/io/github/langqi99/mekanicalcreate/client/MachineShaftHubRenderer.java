@@ -48,7 +48,7 @@ public final class MachineShaftHubRenderer<T extends BlockEntity & KineticMachin
         Level level = shaft.getLevel();
         if (level != null && level.getBlockState(shaft.getBlockPos().relative(face)).canBeReplaced()) {
             // 上/下面沿法线偏移 2 像素避免贴图穿模；水平面维持原生 1/32。
-            double capOffset = face.getStepY() != 0 ? 2 / 16.0 : 1 / 32.0;
+            double capOffset = face.getStepY() != 0 ? 1 / 16.0 : 1 / 32.0;
             pose.translate(face.getStepX() * capOffset, face.getStepY() * capOffset, face.getStepZ() * capOffset);
         }
         KineticBlockEntityRenderer.renderRotatingBuffer(shaft,

@@ -27,6 +27,7 @@ import org.jetbrains.annotations.Nullable;
 public class GuiStressFaceButton extends BasicColorButton {
     private final SimulationChamberBlockEntity machine;
     private final RelativeSide side;
+    private final Component label;
     private ItemStack otherBlockItem = ItemStack.EMPTY;
 
     public GuiStressFaceButton(IGuiWrapper gui, int x, int y, SimulationChamberBlockEntity machine, RelativeSide side) {
@@ -49,6 +50,8 @@ public class GuiStressFaceButton extends BasicColorButton {
                 });
         this.machine = machine;
         this.side = side;
+        this.label = Component.translatable(
+                "gui.aenx_mekanical_create.stress_config.face." + side.name().toLowerCase(java.util.Locale.ROOT));
         // 原生 SideDataButton 同款：显示该面紧邻方块的物品图标。
         Level level = machine.getLevel();
         if (level != null) {
@@ -72,6 +75,8 @@ public class GuiStressFaceButton extends BasicColorButton {
         if (machine.getBlockState().getValue(BlockMekanicalMachine.SOCKET) == socketFor(machine.getDirection(), side)) {
             graphics.renderOutline(getRelativeX(), getRelativeY(), width, height, 0xFFE0B32E);
         }
+        // 面名称：按钮上方居中（深色文字，浅色窗口底上清晰）。
+        graphics.drawCenteredString(font(), label, getRelativeX() + width / 2, getRelativeY() - 11, 0x404040);
     }
 
     /** 相对侧 → 绝对方向 → 应力输入面枚举。 */

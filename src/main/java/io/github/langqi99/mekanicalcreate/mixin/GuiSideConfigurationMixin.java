@@ -131,6 +131,9 @@ public abstract class GuiSideConfigurationMixin implements StressPageAware {
     @Override
     public void aenx$setStressPage(boolean on) {
         aenx$stressPage = on;
+        if (aenx$stressTab != null) {
+            aenx$stressTab.visible = !on; // 原版行为：当前页的页签消失
+        }
         for (SideDataButton button : sideConfigButtons.values()) {
             button.visible = !on;
         }
