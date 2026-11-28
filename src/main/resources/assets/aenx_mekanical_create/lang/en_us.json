@@ -78,7 +78,7 @@
   "jei.aenx_mekanical_create.preparing": "Preparing factory recipes (%s)",
   "jei.aenx_mekanical_create.registering": "Loading factory recipes: %s / %s",
   "jei.aenx_mekanical_create.loading_failed": "Factory recipes could not be prepared; see the game log",
-  "gui.aenx_mekanical_create.shaft.no_rotation": "Requires rotation (%s SU)",
+  "gui.aenx_mekanical_create.shaft.no_rotation": "Requires stress",
   "gui.aenx_mekanical_create.stress_config.title": "Stress Configuration",
   "gui.aenx_mekanical_create.stress_config.current": "Current input face: %s",
   "gui.aenx_mekanical_create.stress_config.face.none": "None",
