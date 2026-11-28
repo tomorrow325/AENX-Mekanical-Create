@@ -1,7 +1,7 @@
 {
   "required": true,
   "minVersion": "0.8",
-  "package": "io.github.langqi99.aenx_mekanical_create.mixin",
+  "package": "io.github.langqi99.mekanicalcreate.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "KineticNetworkMixin",
