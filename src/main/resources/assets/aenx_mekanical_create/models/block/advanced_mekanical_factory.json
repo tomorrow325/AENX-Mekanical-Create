@@ -12,11 +12,6 @@
         "particle": "aenx_mekanical_create:block/factory/mekanical_factory_front"
       }
     },
-    "front_led": {
-      "parent": "mekanism:block/factory/front_led/advanced"
-    },
-    "shaft_hub": {
-      "parent": "aenx_mekanical_create:block/machine_shaft_hub"
-    }
+    "front_led": { "parent": "mekanism:block/factory/front_led/advanced" }
   }
 }

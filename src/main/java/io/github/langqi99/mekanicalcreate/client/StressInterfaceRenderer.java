@@ -1,27 +1,39 @@
-package io.github.langqi99.aenx_mekanical_create.client;
+package io.github.langqi99.mekanicalcreate.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.content.kinetics.base.IRotate;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
-import io.github.langqi99.aenx_mekanical_create.content.FactoryStressPortBlockEntity;
-import net.createmod.catnip.render.SuperByteBuffer;
+import io.github.langqi99.mekanicalcreate.content.FactoryStressPortBlockEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
-import net.minecraft.core.Direction.Axis;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.core.Direction;
 
+/**
+ * 和 {@code appliedcreate:kinetic_energy_acceptor} 完全相同的做法：
+ * 继承 {@code KineticBlockEntityRenderer}，在 {@code renderSafe} 里用
+ * {@code shaft(axis)} + {@code getRotatedModel} + {@code renderRotatingBuffer} 自己画那根轴。
+ *
+ * <p>关键点：对方不是注册 Create 的 {@code ShaftRenderer}，而是自己继承渲染器并把轴画出来；
+ * 之前我直接注册 {@code ShaftRenderer}，几何/剔除行为不完全一致，所以轴看不到。</p>
+ */
 public final class StressInterfaceRenderer extends KineticBlockEntityRenderer<FactoryStressPortBlockEntity> {
-   public StressInterfaceRenderer(Context var1) {
-      super(var1);
-   }
+    public StressInterfaceRenderer(BlockEntityRendererProvider.Context context) {
+        super(context);
+    }
 
-   protected void renderSafe(FactoryStressPortBlockEntity var1, float var2, PoseStack var3, MultiBufferSource var4, int var5, int var6) {
-      Axis var7 = ((IRotate)var1.getBlockState().getBlock()).getRotationAxis(var1.getBlockState());
-      SuperByteBuffer var8 = this.getRotatedModel(var1, shaft(var7));
-      renderRotatingBuffer(var1, var8, var3, var4.getBuffer(RenderType.solid()), var5);
-   }
+    @Override
+    protected void renderSafe(FactoryStressPortBlockEntity blockEntity, float partialTicks, PoseStack poseStack,
+                              MultiBufferSource buffer, int light, int overlay) {
+        Direction.Axis axis = ((IRotate) blockEntity.getBlockState().getBlock())
+                .getRotationAxis(blockEntity.getBlockState());
+        var shaftModel = getRotatedModel(blockEntity, shaft(axis));
+        renderRotatingBuffer(blockEntity, shaftModel, poseStack,
+                buffer.getBuffer(RenderType.solid()), light);
+    }
 
-   public boolean shouldRenderOffScreen(FactoryStressPortBlockEntity var1) {
-      return true;
-   }
+    @Override
+    public boolean shouldRenderOffScreen(FactoryStressPortBlockEntity blockEntity) {
+        return true;
+    }
 }

@@ -1,4 +1,4 @@
-package io.github.langqi99.aenx_mekanical_create.content;
+package io.github.langqi99.mekanicalcreate.content;
 
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
@@ -6,29 +6,32 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringRepresentable;
 import org.jetbrains.annotations.NotNull;
 
+/** The four Mek-style transfer channels exposed by a factory port. */
 public enum MekanicalFactoryPortMode implements StringRepresentable {
-   INPUT(ChatFormatting.RED),
-   OUTPUT(ChatFormatting.AQUA),
-   CATALYST(ChatFormatting.YELLOW),
-   ENERGY(ChatFormatting.GREEN);
+    INPUT(ChatFormatting.RED),
+    OUTPUT(ChatFormatting.AQUA),
+    CATALYST(ChatFormatting.YELLOW),
+    ENERGY(ChatFormatting.GREEN);
 
-   private final ChatFormatting color;
+    private final ChatFormatting color;
 
-   private MekanicalFactoryPortMode(ChatFormatting nullxx) {
-      this.color = nullxx;
-   }
+    MekanicalFactoryPortMode(ChatFormatting color) {
+        this.color = color;
+    }
 
-   public MekanicalFactoryPortMode next() {
-      MekanicalFactoryPortMode[] var1 = values();
-      return var1[(this.ordinal() + 1) % var1.length];
-   }
+    public MekanicalFactoryPortMode next() {
+        MekanicalFactoryPortMode[] modes = values();
+        return modes[(ordinal() + 1) % modes.length];
+    }
 
-   public Component getTextComponent() {
-      return Component.translatable("port_mode.aenx_mekanical_create." + this.getSerializedName()).withStyle(this.color);
-   }
+    public Component getTextComponent() {
+        return Component.translatable("port_mode.aenx_mekanical_create." + getSerializedName())
+                .withStyle(color);
+    }
 
-   @NotNull
-   public String getSerializedName() {
-      return this.name().toLowerCase(Locale.ROOT);
-   }
+    @NotNull
+    @Override
+    public String getSerializedName() {
+        return name().toLowerCase(Locale.ROOT);
+    }
 }

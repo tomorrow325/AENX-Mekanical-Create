@@ -1,4 +1,4 @@
-package io.github.langqi99.aenx_mekanical_create.content;
+package io.github.langqi99.mekanicalcreate.content;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -10,79 +10,92 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
+/** Reads optional, addon-defined FE costs without linking against the addon. */
 final class NativeRecipeEnergy {
-   private static final List<String> TOTAL_ENERGY_GETTERS = List.of("getEnergy", "getEnergyRequired", "getTotalEnergy");
-   private static final List<String> RATE_GETTERS = List.of("getMaxChargeRate", "getEnergyPerTick", "getPower", "getMaxEnergyUsage");
-   private static final List<String> MODULE_CHARGE_RATE_GETTERS = List.of(
-      "getConsumption", "getChargeRate", "getEnergyPerTick", "getMaxEnergyUsage", "getMaxIn"
-   );
+    private static final List<String> TOTAL_ENERGY_GETTERS = List.of(
+            "getEnergy", "getEnergyRequired", "getTotalEnergy");
+    private static final List<String> RATE_GETTERS = List.of(
+            "getMaxChargeRate", "getEnergyPerTick", "getPower",
+            "getMaxEnergyUsage");
+    private static final List<String> MODULE_CHARGE_RATE_GETTERS = List.of(
+            "getConsumption", "getChargeRate", "getEnergyPerTick",
+            "getMaxEnergyUsage", "getMaxIn");
 
-   private NativeRecipeEnergy() {
-   }
+    private NativeRecipeEnergy() {
+    }
 
-   static Optional<NativeRecipeEnergy.EnergyProfile> profile(Object var0, int var1) {
-      long var2 = readPositiveLong(var0, TOTAL_ENERGY_GETTERS);
-      long var4 = readPositiveLong(var0, RATE_GETTERS);
-      if (var2 <= 0L && var4 <= 0L) {
-         return Optional.empty();
-      } else {
-         int var6 = Math.max(1, var1);
-         long var7;
-         if (var2 > 0L && var4 > 0L) {
-            var6 = Math.toIntExact(Math.min(2147483647L, ceilDiv(var2, var4)));
-            var7 = ceilDiv(var2, (long)var6);
-         } else if (var2 > 0L) {
-            var7 = ceilDiv(var2, (long)var6);
-         } else {
-            var7 = var4;
-         }
+    static Optional<EnergyProfile> profile(Object recipe, int fallbackDuration) {
+        long totalEnergy = readPositiveLong(recipe, TOTAL_ENERGY_GETTERS);
+        long maximumRate = readPositiveLong(recipe, RATE_GETTERS);
+        if (totalEnergy <= 0 && maximumRate <= 0) {
+            return Optional.empty();
+        }
 
-         return Optional.of(new NativeRecipeEnergy.EnergyProfile(var6, Math.max(1L, var7)));
-      }
-   }
+        int duration = Math.max(1, fallbackDuration);
+        long energyPerTick;
+        if (totalEnergy > 0 && maximumRate > 0) {
+            duration = Math.toIntExact(Math.min(Integer.MAX_VALUE,
+                    ceilDiv(totalEnergy, maximumRate)));
+            // Preserve the declared total as closely as fixed-per-tick machine
+            // processing allows, without exceeding the addon's rate limit.
+            energyPerTick = ceilDiv(totalEnergy, duration);
+        } else if (totalEnergy > 0) {
+            energyPerTick = ceilDiv(totalEnergy, duration);
+        } else {
+            energyPerTick = maximumRate;
+        }
+        return Optional.of(new EnergyProfile(duration, Math.max(1, energyPerTick)));
+    }
 
-   static long itemChargingRate(ItemStack var0) {
-      if (var0.getItem() instanceof BlockItem var1 && var1.getBlock() instanceof EntityBlock var2) {
-         try {
-            BlockEntity var6 = var2.newBlockEntity(BlockPos.ZERO, var1.getBlock().defaultBlockState());
-            if (var6 != null) {
-               return Math.max(1L, readPositiveLong(var6, MODULE_CHARGE_RATE_GETTERS));
+    static long itemChargingRate(ItemStack module) {
+        if (!(module.getItem() instanceof BlockItem blockItem)
+                || !(blockItem.getBlock() instanceof EntityBlock entityBlock)) {
+            return 1;
+        }
+        try {
+            BlockEntity blockEntity = entityBlock.newBlockEntity(
+                    BlockPos.ZERO, blockItem.getBlock().defaultBlockState());
+            if (blockEntity != null) {
+                return Math.max(1, readPositiveLong(blockEntity,
+                        MODULE_CHARGE_RATE_GETTERS));
             }
-         } catch (RuntimeException | LinkageError var4) {
-         }
+        } catch (LinkageError | RuntimeException ignored) {
+            // Optional addon internals may not be safe to instantiate outside a level.
+        }
+        return 1;
+    }
 
-         return 1L;
-      }
-
-      return 1L;
-   }
-
-   private static long readPositiveLong(Object var0, List<String> var1) {
-      for (String var3 : var1) {
-         try {
-            Method var4 = var0.getClass().getMethod(var3);
-            if (var4.getParameterCount() == 0 && Number.class.isAssignableFrom(var4.getReturnType())) {
-               if (var4.invoke(var0) instanceof Number var10 && var10.longValue() > 0L) {
-                  return var10.longValue();
-               }
-            } else if (var4.getParameterCount() == 0 && var4.getReturnType().isPrimitive() && var4.invoke(var0) instanceof Number var6 && var6.longValue() > 0L
-               )
-             {
-               return var6.longValue();
+    private static long readPositiveLong(Object target, List<String> getterNames) {
+        for (String getterName : getterNames) {
+            try {
+                Method method = target.getClass().getMethod(getterName);
+                if (method.getParameterCount() == 0
+                        && Number.class.isAssignableFrom(method.getReturnType())) {
+                    Object value = method.invoke(target);
+                    if (value instanceof Number number && number.longValue() > 0) {
+                        return number.longValue();
+                    }
+                } else if (method.getParameterCount() == 0
+                        && method.getReturnType().isPrimitive()) {
+                    Object value = method.invoke(target);
+                    if (value instanceof Number number && number.longValue() > 0) {
+                        return number.longValue();
+                    }
+                }
+            } catch (NoSuchMethodException ignored) {
+                // Getter names are intentionally probed across unrelated addons.
+            } catch (IllegalAccessException | InvocationTargetException
+                     | LinkageError exception) {
+                return 0;
             }
-         } catch (NoSuchMethodException var7) {
-         } catch (InvocationTargetException | LinkageError | IllegalAccessException var8) {
-            return 0L;
-         }
-      }
+        }
+        return 0;
+    }
 
-      return 0L;
-   }
+    private static long ceilDiv(long numerator, long denominator) {
+        return 1L + (numerator - 1L) / denominator;
+    }
 
-   private static long ceilDiv(long var0, long var2) {
-      return 1L + (var0 - 1L) / var2;
-   }
-
-   static record EnergyProfile(int duration, long energyPerTick) {
-   }
+    record EnergyProfile(int duration, long energyPerTick) {
+    }
 }

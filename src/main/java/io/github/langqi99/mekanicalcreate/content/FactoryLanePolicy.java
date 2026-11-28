@@ -1,23 +1,27 @@
-package io.github.langqi99.aenx_mekanical_create.content;
+package io.github.langqi99.mekanicalcreate.content;
 
 import java.util.List;
 import java.util.function.Predicate;
 
+/** Pure lane-count policy, kept independent so it can be unit tested. */
 final class FactoryLanePolicy {
-   private FactoryLanePolicy() {
-   }
+    private FactoryLanePolicy() {
+    }
 
-   static int processCount(int var0) {
-      return Math.max(1, var0);
-   }
+    static int processCount(int mekanismFactoryProcesses) {
+        return Math.max(1, mekanismFactoryProcesses);
+    }
 
-   static <T> boolean[] reserveInOrder(List<T> var0, Predicate<T> var1) {
-      boolean[] var2 = new boolean[var0.size()];
-
-      for (int var3 = 0; var3 < var0.size(); var3++) {
-         var2[var3] = var1.test(var0.get(var3));
-      }
-
-      return var2;
-   }
+    /**
+     * Attempts reservations in stable lane order. The reservation callback is
+     * atomic: a rejected lane must not change its shared reservation state, so
+     * later non-conflicting lanes remain eligible.
+     */
+    static <T> boolean[] reserveInOrder(List<T> lanes, Predicate<T> tryReserve) {
+        boolean[] reserved = new boolean[lanes.size()];
+        for (int lane = 0; lane < lanes.size(); lane++) {
+            reserved[lane] = tryReserve.test(lanes.get(lane));
+        }
+        return reserved;
+    }
 }

@@ -1,27 +1,28 @@
-package io.github.langqi99.aenx_mekanical_create.client;
+package io.github.langqi99.mekanicalcreate.client;
 
-import io.github.langqi99.aenx_mekanical_create.client.ponder.MekanicalCreatePonderPlugin;
-import io.github.langqi99.aenx_mekanical_create.registry.ModMenus;
+import io.github.langqi99.mekanicalcreate.MekanicalCreate;
+import io.github.langqi99.mekanicalcreate.client.ponder.MekanicalCreatePonderPlugin;
+import io.github.langqi99.mekanicalcreate.registry.ModMenus;
+import io.github.langqi99.mekanicalcreate.registry.ModStress;
 import net.createmod.ponder.foundation.PonderIndex;
-import net.minecraft.world.inventory.MenuType;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import io.github.langqi99.mekanicalcreate.registry.ModBlockEntities;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
-@Mod(
-   value = "aenx_mekanical_create",
-   dist = {Dist.CLIENT}
-)
+@Mod(value = MekanicalCreate.MOD_ID, dist = Dist.CLIENT)
 public final class MekanicalCreateClient {
-   public MekanicalCreateClient(IEventBus var1) {
-      PonderIndex.addPlugin(new MekanicalCreatePonderPlugin());
-      var1.addListener(this::registerScreens);
-   }
+    public MekanicalCreateClient(IEventBus modBus) {
+        PonderIndex.addPlugin(new MekanicalCreatePonderPlugin());
+        modBus.addListener(this::registerScreens);
+    }
 
-   private void registerScreens(RegisterMenuScreensEvent var1) {
-      var1.register((MenuType)ModMenus.STRESS_INTERFACE.get(), StressInterfaceScreen::new);
-      var1.register((MenuType)ModMenus.SIMULATION_CHAMBER.get(), SimulationChamberScreen::new);
-      var1.register((MenuType)ModMenus.FLUID_MEKANICAL_FACTORY.get(), FluidMekanicalFactoryScreen::new);
-   }
+
+    private void registerScreens(RegisterMenuScreensEvent event) {
+        event.register(io.github.langqi99.mekanicalcreate.registry.ModMenus.STRESS_INTERFACE.get(), StressInterfaceScreen::new);
+        event.register(ModMenus.SIMULATION_CHAMBER.get(), SimulationChamberScreen::new);
+        event.register(ModMenus.FLUID_MEKANICAL_FACTORY.get(), FluidMekanicalFactoryScreen::new);
+    }
 }

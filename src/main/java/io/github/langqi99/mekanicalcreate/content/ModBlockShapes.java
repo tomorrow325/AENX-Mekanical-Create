@@ -1,36 +1,35 @@
-package io.github.langqi99.aenx_mekanical_create.content;
+package io.github.langqi99.mekanicalcreate.content;
 
 import mekanism.common.util.EnumUtils;
 import mekanism.common.util.VoxelShapeUtils;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+/** Collision geometry kept in lockstep with the detailed chamber model. */
 public final class ModBlockShapes {
-   public static final VoxelShape[] SIMULATION_CHAMBER = new VoxelShape[EnumUtils.HORIZONTAL_DIRECTIONS.length];
+    public static final VoxelShape[] SIMULATION_CHAMBER =
+            new VoxelShape[EnumUtils.HORIZONTAL_DIRECTIONS.length];
 
-   private ModBlockShapes() {
-   }
+    static {
+        VoxelShapeUtils.setShape(VoxelShapeUtils.combine(
+                box(0, 0, 0, 16, 16, 4),
+                box(4, 4, 14, 12, 12, 16),
+                box(1, 7, 4, 15, 14, 14),
+                box(2, 4, 4, 14, 7, 10),
+                box(5, 5, 10, 11, 7, 14),
+                box(0, 0, 4, 16, 4, 16),
+                box(0, 14, 4, 16, 16, 16),
+                box(0, 6, 4, 2, 14, 16),
+                box(14, 6, 4, 16, 14, 16)
+        ), SIMULATION_CHAMBER);
 
-   private static VoxelShape box(double var0, double var2, double var4, double var6, double var8, double var10) {
-      return Block.box(var0, var2, var4, var6, var8, var10);
-   }
+    }
 
-   static {
-      VoxelShapeUtils.setShape(
-         VoxelShapeUtils.combine(
-            new VoxelShape[]{
-               box(0.0, 0.0, 0.0, 16.0, 16.0, 4.0),
-               box(4.0, 4.0, 14.0, 12.0, 12.0, 16.0),
-               box(1.0, 7.0, 4.0, 15.0, 14.0, 14.0),
-               box(2.0, 4.0, 4.0, 14.0, 7.0, 10.0),
-               box(5.0, 5.0, 10.0, 11.0, 7.0, 14.0),
-               box(0.0, 0.0, 4.0, 16.0, 4.0, 16.0),
-               box(0.0, 14.0, 4.0, 16.0, 16.0, 16.0),
-               box(0.0, 6.0, 4.0, 2.0, 14.0, 16.0),
-               box(14.0, 6.0, 4.0, 16.0, 14.0, 16.0)
-            }
-         ),
-         SIMULATION_CHAMBER
-      );
-   }
+    private ModBlockShapes() {
+    }
+
+    private static VoxelShape box(double minX, double minY, double minZ,
+                                  double maxX, double maxY, double maxZ) {
+        return Block.box(minX, minY, minZ, maxX, maxY, maxZ);
+    }
 }

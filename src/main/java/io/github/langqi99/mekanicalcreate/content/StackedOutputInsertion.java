@@ -1,4 +1,4 @@
-package io.github.langqi99.aenx_mekanical_create.content;
+package io.github.langqi99.mekanicalcreate.content;
 
 import java.util.List;
 import java.util.Objects;
@@ -6,33 +6,34 @@ import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 
+/** Real-slot insertion order matching the stacked-first output simulations. */
 final class StackedOutputInsertion {
-   private StackedOutputInsertion() {
-   }
+    private StackedOutputInsertion() {
+    }
 
-   static <S, R> R insert(List<S> var0, R var1, Predicate<R> var2, BiPredicate<S, R> var3, Predicate<S> var4, BiFunction<S, R, R> var5) {
-      Object var6 = var1;
-
-      for (Object var8 : var0) {
-         if (var2.test(var6)) {
-            return (R)var6;
-         }
-
-         if (var3.test(var8, var6)) {
-            var6 = Objects.requireNonNull(var5.apply(var8, var6));
-         }
-      }
-
-      for (Object var10 : var0) {
-         if (var2.test(var6)) {
-            return (R)var6;
-         }
-
-         if (var4.test(var10)) {
-            var6 = Objects.requireNonNull(var5.apply(var10, var6));
-         }
-      }
-
-      return (R)var6;
-   }
+    static <S, R> R insert(
+            List<S> slots, R initial,
+            Predicate<R> resultEmpty,
+            BiPredicate<S, R> compatible,
+            Predicate<S> slotEmpty,
+            BiFunction<S, R, R> inserter) {
+        R remainder = initial;
+        for (S slot : slots) {
+            if (resultEmpty.test(remainder)) {
+                return remainder;
+            }
+            if (compatible.test(slot, remainder)) {
+                remainder = Objects.requireNonNull(inserter.apply(slot, remainder));
+            }
+        }
+        for (S slot : slots) {
+            if (resultEmpty.test(remainder)) {
+                return remainder;
+            }
+            if (slotEmpty.test(slot)) {
+                remainder = Objects.requireNonNull(inserter.apply(slot, remainder));
+            }
+        }
+        return remainder;
+    }
 }

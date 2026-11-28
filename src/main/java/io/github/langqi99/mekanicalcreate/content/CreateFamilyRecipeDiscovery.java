@@ -1,14 +1,8 @@
-package io.github.langqi99.aenx_mekanical_create.content;
+package io.github.langqi99.mekanicalcreate.content;
 
 import com.simibubi.create.content.kinetics.base.IRotate;
 import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
-import io.github.langqi99.aenx_mekanical_create.MekanicalCreate;
-import java.lang.reflect.GenericArrayType;
-import java.lang.reflect.Method;
-import java.lang.reflect.ParameterizedType;
-import java.lang.reflect.Type;
-import java.lang.reflect.TypeVariable;
-import java.lang.reflect.WildcardType;
+import io.github.langqi99.mekanicalcreate.MekanicalCreate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -21,6 +15,11 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
+import java.lang.reflect.GenericArrayType;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
+import java.lang.reflect.TypeVariable;
+import java.lang.reflect.WildcardType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -37,371 +36,422 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforgespi.language.IModInfo;
-import net.neoforged.neoforgespi.language.IModInfo.DependencyType;
 
+/**
+ * Discovers Create-addon processing machines without linking against any
+ * particular addon. A mod belongs to the Create family when it directly or
+ * transitively depends on Create. Recipe types are then paired with kinetic
+ * blocks from the same mod by their registry names.
+ */
 public final class CreateFamilyRecipeDiscovery {
-   private static final int MAX_GENERIC_SIGNATURE_DEPTH = 64;
-   private static final Map<RecipeManager, CreateFamilyRecipeDiscovery.DiscoveryResult> CACHE = new WeakHashMap<>();
+    private static final int MAX_GENERIC_SIGNATURE_DEPTH = 64;
+    private static final Map<RecipeManager, DiscoveryResult> CACHE = new WeakHashMap<>();
 
-   private CreateFamilyRecipeDiscovery() {
-   }
+    private CreateFamilyRecipeDiscovery() {
+    }
 
-   public static synchronized void clearCache() {
-      CACHE.clear();
-   }
+    public static synchronized void clearCache() {
+        CACHE.clear();
+    }
 
-   static List<CreateFamilyRecipeDiscovery.DynamicModuleProfile> profiles(Level var0) {
-      RecipeManager var1 = var0.getRecipeManager();
-      synchronized (CreateFamilyRecipeDiscovery.class) {
-         return CACHE.computeIfAbsent(var1, CreateFamilyRecipeDiscovery::discover).profiles();
-      }
-   }
+    public static synchronized void clearCache(RecipeManager manager) {
+        CACHE.remove(manager);
+    }
 
-   static Optional<CreateFamilyRecipeDiscovery.DynamicModuleProfile> profile(Level var0, ItemStack var1) {
-      return var1.isEmpty() ? Optional.empty() : profiles(var0).stream().filter(var1x -> var1.is(var1x.module().getItem())).findFirst();
-   }
+    static List<DynamicModuleProfile> profiles(Level level) {
+        RecipeManager manager = level.getRecipeManager();
+        synchronized (CreateFamilyRecipeDiscovery.class) {
+            return CACHE.computeIfAbsent(manager,
+                    CreateFamilyRecipeDiscovery::discover).profiles();
+        }
+    }
 
-   private static CreateFamilyRecipeDiscovery.DiscoveryResult discover(RecipeManager var0) {
-      CreateFamilyRecipeDiscovery.ModFamily var1 = findCreateFamily();
-      List var2 = findModuleCandidates(var1.namespaces());
-      LinkedHashMap var3 = new LinkedHashMap();
-      ArrayList var4 = new ArrayList();
-      ArrayList var5 = new ArrayList();
+    static Optional<DynamicModuleProfile> profile(Level level, ItemStack stack) {
+        if (stack.isEmpty()) {
+            return Optional.empty();
+        }
+        return profiles(level).stream()
+                .filter(profile -> stack.is(profile.module().getItem()))
+                .findFirst();
+    }
 
-      for (RecipeType var7 : BuiltInRegistries.RECIPE_TYPE) {
-         ResourceLocation var8 = BuiltInRegistries.RECIPE_TYPE.getKey(var7);
-         if (var8 != null && !var8.getNamespace().equals("create") && var1.namespaces().contains(var8.getNamespace())) {
-            List var9 = allRecipesFor(var0, var7);
-            ArrayList var10 = new ArrayList();
+    private static DiscoveryResult discover(RecipeManager manager) {
+        ModFamily family = findCreateFamily();
+        List<ModuleCandidate> modules = findModuleCandidates(family.namespaces());
+        Map<Item, MutableProfile> profiles = new LinkedHashMap<>();
+        List<ResourceLocation> unmatchedTypes = new ArrayList<>();
+        List<ResourceLocation> nonTransformingTypes = new ArrayList<>();
 
-            for (RecipeHolder var12 : var9) {
-               var10.add(var12.value());
+        for (RecipeType<?> type : BuiltInRegistries.RECIPE_TYPE) {
+            ResourceLocation typeId = BuiltInRegistries.RECIPE_TYPE.getKey(type);
+            if (typeId == null || typeId.getNamespace().equals("create")
+                    || !family.namespaces().contains(typeId.getNamespace())) {
+                continue;
+            }
+            List<RecipeHolder<?>> recipes = allRecipesFor(manager, type);
+            List<Recipe<?>> addonRecipes = new ArrayList<>();
+            for (RecipeHolder<?> holder : recipes) {
+                addonRecipes.add(holder.value());
+            }
+            if (addonRecipes.isEmpty()) {
+                continue;
+            }
+            List<Recipe<?>> transformations = addonRecipes.stream()
+                    .filter(AddonRecipeIntrospection::hasPotentialItemTransformation)
+                    .toList();
+            if (transformations.isEmpty()) {
+                nonTransformingTypes.add(typeId);
+                continue;
             }
 
-            if (!var10.isEmpty()) {
-               List var18 = var10.stream().filter(AddonRecipeIntrospection::hasPotentialItemTransformation).toList();
-               if (var18.isEmpty()) {
-                  var5.add(var8);
-               } else {
-                  Optional var19 = matchModule(var8, var18, var2);
-                  if (var19.isEmpty()) {
-                     var4.add(var8);
-                  } else {
-                     boolean var13 = var18.stream().anyMatch(var0x -> !requiresFluids((Recipe<?>)var0x));
-                     boolean var14 = var18.stream().anyMatch(CreateFamilyRecipeDiscovery::requiresFluids);
-                     CreateFamilyRecipeDiscovery.ModuleCandidate var15 = (CreateFamilyRecipeDiscovery.ModuleCandidate)var19.get();
-                     var3.computeIfAbsent(var15.item(), var1x -> new CreateFamilyRecipeDiscovery.MutableProfile(var15))
-                        .bindings
-                        .add(new CreateFamilyRecipeDiscovery.RecipeTypeBinding(var8, var7, var13, var14));
-                  }
-               }
+            Optional<ModuleCandidate> match = matchModule(typeId, transformations, modules);
+            if (match.isEmpty()) {
+                unmatchedTypes.add(typeId);
+                continue;
             }
-         }
-      }
+            boolean hasItemOnly = transformations.stream()
+                    .anyMatch(recipe -> !requiresFluids(recipe));
+            boolean hasFluid = transformations.stream()
+                    .anyMatch(CreateFamilyRecipeDiscovery::requiresFluids);
+            ModuleCandidate module = match.get();
+            profiles.computeIfAbsent(module.item(), ignored -> new MutableProfile(module))
+                    .bindings.add(new RecipeTypeBinding(typeId, type, hasItemOnly, hasFluid));
+        }
 
-      var2.stream()
-         .filter(CreateFamilyRecipeDiscovery.ModuleCandidate::chargesItems)
-         .forEach(var1x -> var3.computeIfAbsent(var1x.item(), var1xx -> new CreateFamilyRecipeDiscovery.MutableProfile(var1x)));
-      List var16 = var3.values().stream().map(CreateFamilyRecipeDiscovery.MutableProfile::freeze).toList();
-      List var17 = var16.stream()
-         .map(
-            var0x -> var0x.moduleId()
-                  + " <- "
-                  + var0x.bindings().stream().map(var0xx -> var0xx.id().toString()).toList()
-                  + " @ "
-                  + (var0x.kinetic() ? StressEnergyConverter.energyPerTick(var0x.module(), 1) + " FE/t" : "native FE")
-                  + (var0x.chargesItems() ? " + item charging" : "")
-         )
-         .toList();
-      MekanicalCreate.LOGGER
-         .info(
-            "Create-family discovery found mods {}, dynamic bindings {}, unmatched processing types {} and ignored non-transforming types {}",
-            new Object[]{var1.modIds(), var17, var4, var5}
-         );
-      return new CreateFamilyRecipeDiscovery.DiscoveryResult(var16);
-   }
+        // A few electric Create-addon machines perform capability-based work
+        // in addition to their data-driven recipes. Tesla coils, for example,
+        // can charge any FE item without a recipe JSON. Keep those modules in
+        // the discovered set even when that is their only supported operation.
+        modules.stream().filter(ModuleCandidate::chargesItems)
+                .forEach(module -> profiles.computeIfAbsent(module.item(),
+                        ignored -> new MutableProfile(module)));
 
-   private static CreateFamilyRecipeDiscovery.ModFamily findCreateFamily() {
-      List var0 = ModList.get().getMods();
-      LinkedHashSet var1 = new LinkedHashSet();
-      var1.add("create");
+        List<DynamicModuleProfile> result = profiles.values().stream()
+                .map(MutableProfile::freeze)
+                .toList();
+        List<String> discoveredBindings = result.stream()
+                .map(profile -> profile.moduleId() + " <- "
+                        + profile.bindings().stream()
+                        .map(binding -> binding.id().toString())
+                        .toList()
+                        + " @ " + (profile.kinetic()
+                        ? StressEnergyConverter.energyPerTick(profile.module(), 1) + " FE/t"
+                        : "native FE")
+                        + (profile.chargesItems() ? " + item charging" : ""))
+                .toList();
+        MekanicalCreate.LOGGER.info(
+                "Create-family discovery found mods {}, dynamic bindings {}, unmatched processing types {} "
+                        + "and ignored non-transforming types {}",
+                family.modIds(), discoveredBindings,
+                unmatchedTypes, nonTransformingTypes);
+        return new DiscoveryResult(result);
+    }
 
-      boolean var2;
-      do {
-         var2 = false;
-
-         for (IModInfo var4 : var0) {
-            if (!var1.contains(var4.getModId())) {
-               boolean var5 = var4.getDependencies()
-                  .stream()
-                  .filter(var0x -> var0x.getType() != DependencyType.INCOMPATIBLE)
-                  .filter(var0x -> var0x.getType() != DependencyType.DISCOURAGED)
-                  .anyMatch(var1x -> var1.contains(var1x.getModId()));
-               if (var5) {
-                  var2 |= var1.add(var4.getModId());
-               }
+    private static ModFamily findCreateFamily() {
+        List<IModInfo> mods = ModList.get().getMods();
+        Set<String> family = new LinkedHashSet<>();
+        family.add("create");
+        boolean changed;
+        do {
+            changed = false;
+            for (IModInfo mod : mods) {
+                if (family.contains(mod.getModId())) {
+                    continue;
+                }
+                boolean dependsOnFamily = mod.getDependencies().stream()
+                        .filter(dependency -> dependency.getType()
+                                != IModInfo.DependencyType.INCOMPATIBLE)
+                        .filter(dependency -> dependency.getType()
+                                != IModInfo.DependencyType.DISCOURAGED)
+                        .anyMatch(dependency -> family.contains(dependency.getModId()));
+                if (dependsOnFamily) {
+                    changed |= family.add(mod.getModId());
+                }
             }
-         }
-      } while (var2);
+        } while (changed);
 
-      LinkedHashSet var6 = new LinkedHashSet(var1);
-
-      for (IModInfo var8 : var0) {
-         if (var1.contains(var8.getModId())) {
-            var6.add(var8.getNamespace());
-         }
-      }
-
-      return new CreateFamilyRecipeDiscovery.ModFamily(Set.copyOf(var1), Set.copyOf(var6));
-   }
-
-   private static List<CreateFamilyRecipeDiscovery.ModuleCandidate> findModuleCandidates(Set<String> var0) {
-      ArrayList var1 = new ArrayList();
-
-      for (Block var3 : BuiltInRegistries.BLOCK) {
-         ResourceLocation var4 = BuiltInRegistries.BLOCK.getKey(var3);
-         if (!var4.getNamespace().equals("create") && var0.contains(var4.getNamespace())) {
-            boolean var5 = var3 instanceof IRotate;
-            Set var6 = referencedProcessingRecipes(var3);
-            boolean var7 = supportsItemCharging(var3);
-            if (var5 || !var6.isEmpty() || var7) {
-               Item var8 = var3.asItem();
-               if (var8 instanceof BlockItem) {
-                  var1.add(new CreateFamilyRecipeDiscovery.ModuleCandidate(var4, var8, var5, var7, var6));
-               }
+        Set<String> namespaces = new LinkedHashSet<>(family);
+        for (IModInfo mod : mods) {
+            if (family.contains(mod.getModId())) {
+                namespaces.add(mod.getNamespace());
             }
-         }
-      }
+        }
+        return new ModFamily(Set.copyOf(family), Set.copyOf(namespaces));
+    }
 
-      return var1;
-   }
-
-   private static boolean supportsItemCharging(Block var0) {
-      if (var0 instanceof EntityBlock var1) {
-         try {
-            BlockEntity var2 = var1.newBlockEntity(BlockPos.ZERO, var0.defaultBlockState());
-            if (var2 == null) {
-               return false;
+    private static List<ModuleCandidate> findModuleCandidates(Set<String> familyNamespaces) {
+        List<ModuleCandidate> result = new ArrayList<>();
+        for (Block block : BuiltInRegistries.BLOCK) {
+            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
+            if (id.getNamespace().equals("create")
+                    || !familyNamespaces.contains(id.getNamespace())) {
+                continue;
             }
-
-            for (Class var3 = var2.getClass(); var3 != null && var3 != BlockEntity.class; var3 = var3.getSuperclass()) {
-               for (Method var7 : var3.getDeclaredMethods()) {
-                  String var8 = var7.getName().toLowerCase(Locale.ROOT);
-                  if (var8.contains("charge") && Arrays.stream(var7.getParameterTypes()).anyMatch(ItemStack.class::isAssignableFrom)) {
-                     return true;
-                  }
-               }
+            // Some addons calculate stress in their block entity instead of
+            // registering a value in Create's BlockStressValues table. IRotate
+            // is therefore the reliable signal that a module is kinetic; the
+            // converter resolves the actual stress value separately.
+            boolean kinetic = block instanceof IRotate;
+            Set<Class<?>> referencedRecipes = referencedProcessingRecipes(block);
+            boolean chargesItems = supportsItemCharging(block);
+            if (!kinetic && referencedRecipes.isEmpty() && !chargesItems) {
+                continue;
             }
-         } catch (RuntimeException | LinkageError var9) {
-            MekanicalCreate.LOGGER.debug("Could not inspect item charging support for {}", BuiltInRegistries.BLOCK.getKey(var0), var9);
-         }
-
-         return false;
-      } else {
-         return false;
-      }
-   }
-
-   private static Optional<CreateFamilyRecipeDiscovery.ModuleCandidate> matchModule(
-      ResourceLocation var0, List<Recipe<?>> var1, List<CreateFamilyRecipeDiscovery.ModuleCandidate> var2
-   ) {
-      int var3 = 0;
-      CreateFamilyRecipeDiscovery.ModuleCandidate var4 = null;
-      boolean var5 = false;
-
-      for (CreateFamilyRecipeDiscovery.ModuleCandidate var7 : var2) {
-         if (var7.id().getNamespace().equals(var0.getNamespace())) {
-            int var8 = similarity(var0.getPath(), var7.id().getPath());
-            if (var1.stream().map(Object::getClass).anyMatch(var7.referencedRecipes()::contains)) {
-               var8 += 10000;
+            Item item = block.asItem();
+            if (item instanceof BlockItem) {
+                result.add(new ModuleCandidate(id, item, kinetic, chargesItems,
+                        referencedRecipes));
             }
+        }
+        return result;
+    }
 
-            if (var8 > var3) {
-               var3 = var8;
-               var4 = var7;
-               var5 = false;
-            } else if (var8 > 0 && var8 == var3) {
-               var5 = true;
+    private static boolean supportsItemCharging(Block block) {
+        if (!(block instanceof EntityBlock entityBlock)) {
+            return false;
+        }
+        try {
+            BlockEntity blockEntity = entityBlock.newBlockEntity(
+                    BlockPos.ZERO, block.defaultBlockState());
+            if (blockEntity == null) {
+                return false;
             }
-         }
-      }
-
-      return var3 > 0 && !var5 ? Optional.of(var4) : Optional.empty();
-   }
-
-   private static Set<Class<?>> referencedProcessingRecipes(Block var0) {
-      if (var0 instanceof EntityBlock var1) {
-         try {
-            BlockEntity var2 = var1.newBlockEntity(BlockPos.ZERO, var0.defaultBlockState());
-            if (var2 == null) {
-               return Set.of();
-            } else {
-               LinkedHashSet var3 = new LinkedHashSet();
-
-               for (Class var4 = var2.getClass(); var4 != null && var4 != BlockEntity.class; var4 = var4.getSuperclass()) {
-                  Arrays.stream(var4.getDeclaredFields()).forEach(var1x -> collectProcessingRecipeTypes(var1x.getGenericType(), var3));
-                  Arrays.stream(var4.getDeclaredMethods()).forEach(var1x -> {
-                     collectProcessingRecipeTypes(var1x.getGenericReturnType(), var3);
-                     Arrays.stream(var1x.getGenericParameterTypes()).forEach(var1xx -> collectProcessingRecipeTypes(var1xx, var3));
-                  });
-               }
-
-               return Set.copyOf(var3);
+            for (Class<?> type = blockEntity.getClass(); type != null
+                    && type != BlockEntity.class; type = type.getSuperclass()) {
+                for (java.lang.reflect.Method method : type.getDeclaredMethods()) {
+                    String name = method.getName().toLowerCase(Locale.ROOT);
+                    if (name.contains("charge") && Arrays.stream(method.getParameterTypes())
+                            .anyMatch(ItemStack.class::isAssignableFrom)) {
+                        return true;
+                    }
+                }
             }
-         } catch (RuntimeException | StackOverflowError | LinkageError var5) {
-            MekanicalCreate.LOGGER.warn("Skipped unsafe block entity recipe signature inspection for {}", BuiltInRegistries.BLOCK.getKey(var0), var5);
+        } catch (LinkageError | RuntimeException exception) {
+            MekanicalCreate.LOGGER.debug(
+                    "Could not inspect item charging support for {}",
+                    BuiltInRegistries.BLOCK.getKey(block), exception);
+        }
+        return false;
+    }
+
+    private static Optional<ModuleCandidate> matchModule(
+            ResourceLocation recipeType, List<Recipe<?>> recipes,
+            List<ModuleCandidate> modules) {
+        int bestScore = 0;
+        ModuleCandidate best = null;
+        boolean tied = false;
+        for (ModuleCandidate module : modules) {
+            if (!module.id().getNamespace().equals(recipeType.getNamespace())) {
+                continue;
+            }
+            int score = similarity(recipeType.getPath(), module.id().getPath());
+            if (recipes.stream().map(Object::getClass)
+                    .anyMatch(module.referencedRecipes()::contains)) {
+                // A block entity holding this exact recipe class is much
+                // stronger evidence than registry-name similarity. This maps
+                // names such as charging -> tesla_coil without addon-specific
+                // aliases.
+                score += 10_000;
+            }
+            if (score > bestScore) {
+                bestScore = score;
+                best = module;
+                tied = false;
+            } else if (score > 0 && score == bestScore) {
+                tied = true;
+            }
+        }
+        return bestScore > 0 && !tied ? Optional.of(best) : Optional.empty();
+    }
+
+    private static Set<Class<?>> referencedProcessingRecipes(Block block) {
+        if (!(block instanceof EntityBlock entityBlock)) {
             return Set.of();
-         }
-      } else {
-         return Set.of();
-      }
-   }
-
-   private static void collectProcessingRecipeTypes(Type var0, Set<Class<?>> var1) {
-      visitGenericSignature(var0, var1x -> {
-         if (Recipe.class.isAssignableFrom(var1x) && var1x != Recipe.class && var1x != ProcessingRecipe.class) {
-            var1.add(var1x);
-         }
-      });
-   }
-
-   static void visitGenericSignature(Type var0, Consumer<Class<?>> var1) {
-      visitGenericSignature(var0, var1, new HashSet<>(), 0);
-   }
-
-   private static void visitGenericSignature(Type var0, Consumer<Class<?>> var1, Set<Type> var2, int var3) {
-      if (var0 != null && var3 < 64 && var2.add(var0)) {
-         try {
-            if (var0 instanceof Class var4) {
-               var1.accept(var4);
-            } else if (var0 instanceof ParameterizedType var5) {
-               visitGenericSignature(var5.getRawType(), var1, var2, var3 + 1);
-
-               for (Type var12 : var5.getActualTypeArguments()) {
-                  visitGenericSignature(var12, var1, var2, var3 + 1);
-               }
-            } else if (var0 instanceof GenericArrayType var6) {
-               visitGenericSignature(var6.getGenericComponentType(), var1, var2, var3 + 1);
-            } else if (var0 instanceof WildcardType var7) {
-               Arrays.stream(var7.getUpperBounds()).forEach(var3x -> visitGenericSignature(var3x, var1, var2, var3 + 1));
-               Arrays.stream(var7.getLowerBounds()).forEach(var3x -> visitGenericSignature(var3x, var1, var2, var3 + 1));
-            } else if (var0 instanceof TypeVariable var8) {
-               Arrays.stream(var8.getBounds()).forEach(var3x -> visitGenericSignature(var3x, var1, var2, var3 + 1));
+        }
+        try {
+            BlockEntity blockEntity = entityBlock.newBlockEntity(
+                    BlockPos.ZERO, block.defaultBlockState());
+            if (blockEntity == null) {
+                return Set.of();
             }
-         } finally {
-            var2.remove(var0);
-         }
-      }
-   }
+            Set<Class<?>> result = new LinkedHashSet<>();
+            for (Class<?> type = blockEntity.getClass(); type != null
+                    && type != BlockEntity.class; type = type.getSuperclass()) {
+                Arrays.stream(type.getDeclaredFields())
+                        .forEach(field -> collectProcessingRecipeTypes(
+                                field.getGenericType(), result));
+                Arrays.stream(type.getDeclaredMethods()).forEach(method -> {
+                    collectProcessingRecipeTypes(method.getGenericReturnType(), result);
+                    Arrays.stream(method.getGenericParameterTypes())
+                            .forEach(parameter -> collectProcessingRecipeTypes(
+                                    parameter, result));
+                });
+            }
+            return Set.copyOf(result);
+        } catch (LinkageError | RuntimeException | StackOverflowError exception) {
+            MekanicalCreate.LOGGER.warn(
+                    "Skipped unsafe block entity recipe signature inspection for {}",
+                    BuiltInRegistries.BLOCK.getKey(block), exception);
+            return Set.of();
+        }
+    }
 
-   static int similarity(String var0, String var1) {
-      Set var2 = tokens(var0);
-      Set var3 = tokens(var1);
-      HashSet var4 = new HashSet(var2);
-      var4.retainAll(var3);
-      if (var4.isEmpty()) {
-         return 0;
-      } else {
-         int var5 = var4.size() * 100;
-         String var6 = String.join("_", var2);
-         String var7 = String.join("_", var3);
-         if (var6.equals(var7)) {
-            var5 += 500;
-         } else if (var7.contains(var6) || var6.contains(var7)) {
-            var5 += 250;
-         }
+    private static void collectProcessingRecipeTypes(Type type, Set<Class<?>> result) {
+        visitGenericSignature(type, clazz -> {
+            if (Recipe.class.isAssignableFrom(clazz)
+                    && clazz != Recipe.class
+                    && clazz != ProcessingRecipe.class) {
+                result.add(clazz);
+            }
+        });
+    }
 
-         return var5;
-      }
-   }
+    static void visitGenericSignature(Type type, Consumer<Class<?>> visitor) {
+        visitGenericSignature(type, visitor, new HashSet<>(), 0);
+    }
 
-   private static Set<String> tokens(String var0) {
-      LinkedHashSet var1 = new LinkedHashSet();
+    private static void visitGenericSignature(
+            Type type, Consumer<Class<?>> visitor, Set<Type> visiting, int depth) {
+        // Generic signatures may be recursive, for example
+        // T extends Comparable<T>. Following TypeVariable bounds without cycle
+        // detection overflows the stack while JEI triggers recipe discovery.
+        // The depth limit is a second line of defence for unusual Type
+        // implementations that recreate equivalent objects on every access.
+        if (type == null || depth >= MAX_GENERIC_SIGNATURE_DEPTH
+                || !visiting.add(type)) {
+            return;
+        }
+        try {
+            if (type instanceof Class<?> clazz) {
+                visitor.accept(clazz);
+            } else if (type instanceof ParameterizedType parameterized) {
+                visitGenericSignature(parameterized.getRawType(), visitor,
+                        visiting, depth + 1);
+                for (Type argument : parameterized.getActualTypeArguments()) {
+                    visitGenericSignature(argument, visitor, visiting, depth + 1);
+                }
+            } else if (type instanceof GenericArrayType array) {
+                visitGenericSignature(array.getGenericComponentType(), visitor,
+                        visiting, depth + 1);
+            } else if (type instanceof WildcardType wildcard) {
+                Arrays.stream(wildcard.getUpperBounds())
+                        .forEach(bound -> visitGenericSignature(bound, visitor,
+                                visiting, depth + 1));
+                Arrays.stream(wildcard.getLowerBounds())
+                        .forEach(bound -> visitGenericSignature(bound, visitor,
+                                visiting, depth + 1));
+            } else if (type instanceof TypeVariable<?> variable) {
+                Arrays.stream(variable.getBounds())
+                        .forEach(bound -> visitGenericSignature(bound, visitor,
+                                visiting, depth + 1));
+            }
+        } finally {
+            visiting.remove(type);
+        }
+    }
 
-      for (String var5 : var0.toLowerCase(Locale.ROOT).split("[^a-z0-9]+")) {
-         if (!var5.isBlank() && !var5.equals("mechanical") && !var5.equals("kinetic") && !var5.equals("machine") && !var5.equals("block")) {
-            var1.add(stem(var5));
-         }
-      }
+    static int similarity(String recipeTypePath, String blockPath) {
+        Set<String> recipeTokens = tokens(recipeTypePath);
+        Set<String> blockTokens = tokens(blockPath);
+        Set<String> shared = new HashSet<>(recipeTokens);
+        shared.retainAll(blockTokens);
+        if (shared.isEmpty()) {
+            return 0;
+        }
+        int score = shared.size() * 100;
+        String recipe = String.join("_", recipeTokens);
+        String block = String.join("_", blockTokens);
+        if (recipe.equals(block)) {
+            score += 500;
+        } else if (block.contains(recipe) || recipe.contains(block)) {
+            score += 250;
+        }
+        return score;
+    }
 
-      return var1;
-   }
+    private static Set<String> tokens(String path) {
+        Set<String> result = new LinkedHashSet<>();
+        for (String raw : path.toLowerCase(Locale.ROOT).split("[^a-z0-9]+")) {
+            if (raw.isBlank() || raw.equals("mechanical") || raw.equals("kinetic")
+                    || raw.equals("machine") || raw.equals("block")) {
+                continue;
+            }
+            result.add(stem(raw));
+        }
+        return result;
+    }
 
-   private static String stem(String var0) {
-      if (var0.endsWith("ing") && var0.length() > 5) {
-         String var1 = var0.substring(0, var0.length() - 3);
-         if (var1.endsWith("ll")) {
-            var1 = var1.substring(0, var1.length() - 1);
-         }
+    private static String stem(String token) {
+        if (token.endsWith("ing") && token.length() > 5) {
+            String stem = token.substring(0, token.length() - 3);
+            if (stem.endsWith("ll")) {
+                stem = stem.substring(0, stem.length() - 1);
+            }
+            return stem;
+        }
+        if (token.endsWith("er") && token.length() > 4) {
+            return token.substring(0, token.length() - 2);
+        }
+        if (token.endsWith("ed") && token.length() > 4) {
+            return token.substring(0, token.length() - 2);
+        }
+        return token;
+    }
 
-         return var1;
-      } else if (var0.endsWith("er") && var0.length() > 4) {
-         return var0.substring(0, var0.length() - 2);
-      } else {
-         return var0.endsWith("ed") && var0.length() > 4 ? var0.substring(0, var0.length() - 2) : var0;
-      }
-   }
+    private static boolean requiresFluids(Recipe<?> recipe) {
+        return recipe instanceof ProcessingRecipe<?, ?> processing
+                && (!processing.getFluidIngredients().isEmpty()
+                || !processing.getFluidResults().isEmpty());
+    }
 
-   private static boolean requiresFluids(Recipe<?> var0) {
-      if (var0 instanceof ProcessingRecipe var1 && (!var1.getFluidIngredients().isEmpty() || !var1.getFluidResults().isEmpty())) {
-         return true;
-      }
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    static List<RecipeHolder<?>> allRecipesFor(RecipeManager manager, RecipeType<?> type) {
+        return (List) manager.getAllRecipesFor((RecipeType) type);
+    }
 
-      return false;
-   }
+    record RecipeTypeBinding(ResourceLocation id, RecipeType<?> type,
+                             boolean hasItemOnlyRecipes, boolean hasFluidRecipes) {
+    }
 
-   static List<RecipeHolder<?>> allRecipesFor(RecipeManager var0, RecipeType<?> var1) {
-      return var0.getAllRecipesFor(var1);
-   }
+    record DynamicModuleProfile(ResourceLocation moduleId, ItemStack module,
+                                boolean kinetic, boolean chargesItems,
+                                List<RecipeTypeBinding> bindings) {
+        DynamicModuleProfile {
+            module = module.copyWithCount(1);
+            bindings = List.copyOf(bindings);
+        }
 
-   private static record DiscoveryResult(List<CreateFamilyRecipeDiscovery.DynamicModuleProfile> profiles) {
-      DiscoveryResult(List<CreateFamilyRecipeDiscovery.DynamicModuleProfile> profiles) {
-         profiles = List.copyOf(profiles);
-         this.profiles = profiles;
-      }
-   }
+        boolean supports(boolean allowFluidProcessing) {
+            return chargesItems || bindings.stream().anyMatch(binding -> binding.hasItemOnlyRecipes()
+                    || allowFluidProcessing && binding.hasFluidRecipes());
+        }
+    }
 
-   static record DynamicModuleProfile(
-      ResourceLocation moduleId, ItemStack module, boolean kinetic, boolean chargesItems, List<CreateFamilyRecipeDiscovery.RecipeTypeBinding> bindings
-   ) {
-      DynamicModuleProfile(
-         ResourceLocation moduleId, ItemStack module, boolean kinetic, boolean chargesItems, List<CreateFamilyRecipeDiscovery.RecipeTypeBinding> bindings
-      ) {
-         module = module.copyWithCount(1);
-         bindings = List.copyOf(bindings);
-         this.moduleId = moduleId;
-         this.module = module;
-         this.kinetic = kinetic;
-         this.chargesItems = chargesItems;
-         this.bindings = bindings;
-      }
+    private record ModuleCandidate(ResourceLocation id, Item item, boolean kinetic,
+                                   boolean chargesItems,
+                                   Set<Class<?>> referencedRecipes) {
+    }
 
-      boolean supports(boolean var1) {
-         return this.chargesItems || this.bindings.stream().anyMatch(var1x -> var1x.hasItemOnlyRecipes() || var1 && var1x.hasFluidRecipes());
-      }
-   }
+    private record ModFamily(Set<String> modIds, Set<String> namespaces) {
+    }
 
-   private static record ModFamily(Set<String> modIds, Set<String> namespaces) {
-   }
+    private record DiscoveryResult(List<DynamicModuleProfile> profiles) {
+        DiscoveryResult {
+            profiles = List.copyOf(profiles);
+        }
+    }
 
-   private static record ModuleCandidate(ResourceLocation id, Item item, boolean kinetic, boolean chargesItems, Set<Class<?>> referencedRecipes) {
-   }
+    private static final class MutableProfile {
+        private final ModuleCandidate module;
+        private final List<RecipeTypeBinding> bindings = new ArrayList<>();
 
-   private static final class MutableProfile {
-      private final CreateFamilyRecipeDiscovery.ModuleCandidate module;
-      private final List<CreateFamilyRecipeDiscovery.RecipeTypeBinding> bindings = new ArrayList<>();
+        private MutableProfile(ModuleCandidate module) {
+            this.module = module;
+        }
 
-      private MutableProfile(CreateFamilyRecipeDiscovery.ModuleCandidate var1) {
-         this.module = var1;
-      }
-
-      private CreateFamilyRecipeDiscovery.DynamicModuleProfile freeze() {
-         return new CreateFamilyRecipeDiscovery.DynamicModuleProfile(
-            this.module.id(), new ItemStack(this.module.item()), this.module.kinetic(), this.module.chargesItems(), this.bindings
-         );
-      }
-   }
-
-   static record RecipeTypeBinding(ResourceLocation id, RecipeType<?> type, boolean hasItemOnlyRecipes, boolean hasFluidRecipes) {
-   }
+        private DynamicModuleProfile freeze() {
+            return new DynamicModuleProfile(module.id(), new ItemStack(module.item()),
+                    module.kinetic(), module.chargesItems(), bindings);
+        }
+    }
 }

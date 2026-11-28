@@ -1,13 +1,10 @@
-package io.github.langqi99.aenx_mekanical_create.client.ponder;
+package io.github.langqi99.mekanicalcreate.client.ponder;
 
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
-import io.github.langqi99.aenx_mekanical_create.content.BlockMekanicalFactoryPort;
-import io.github.langqi99.aenx_mekanical_create.content.MekanicalFactoryPortMode;
-import io.github.langqi99.aenx_mekanical_create.registry.ModBlocks;
+import io.github.langqi99.mekanicalcreate.content.BlockMekanicalFactoryPort;
+import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryPortMode;
+import io.github.langqi99.mekanicalcreate.registry.ModBlocks;
 import java.util.List;
-import mekanism.common.block.basic.BlockStructuralGlass;
-import mekanism.common.block.prefab.BlockBasicMultiblock;
-import mekanism.common.block.prefab.BlockTile;
 import mekanism.common.registries.MekanismBlocks;
 import net.createmod.ponder.api.PonderPalette;
 import net.createmod.ponder.api.scene.SceneBuilder;
@@ -20,244 +17,282 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 
+/** A deliberately compact visual guide to the factory's defining rules. */
 public final class MekanicalFactoryPonderScene {
-   private static final int SHELL_MIN = 2;
-   private static final int SHELL_MAX = 6;
-   private static final int SHELL_BOTTOM = 1;
-   private static final int SHELL_TOP = 5;
-   private static final int FRONT_Z = 2;
-   private static final BlockPos CONTROLLER = new BlockPos(4, 4, 2);
-   private static final BlockPos INPUT_PORT = new BlockPos(3, 3, 2);
-   private static final BlockPos CATALYST_PORT = new BlockPos(4, 3, 2);
-   private static final BlockPos OUTPUT_PORT = new BlockPos(5, 3, 2);
-   private static final BlockPos ENERGY_PORT = new BlockPos(4, 2, 2);
-   private static final List<BlockPos> SPEED_CORES = List.of(new BlockPos(3, 2, 3), new BlockPos(3, 3, 3), new BlockPos(3, 4, 3), new BlockPos(3, 2, 4));
-   private static final List<BlockPos> ENERGY_CORES = List.of(new BlockPos(4, 2, 3), new BlockPos(4, 3, 3), new BlockPos(4, 4, 3), new BlockPos(4, 3, 4));
-   private static final List<BlockPos> FLUID_CORES = List.of(new BlockPos(5, 2, 3), new BlockPos(5, 3, 3));
-   private static final List<BlockPos> CATALYST_CORES = List.of(new BlockPos(5, 4, 3), new BlockPos(5, 2, 4), new BlockPos(5, 3, 4));
+    private static final int SHELL_MIN = 2;
+    private static final int SHELL_MAX = 6;
+    private static final int SHELL_BOTTOM = 1;
+    private static final int SHELL_TOP = 5;
+    private static final int FRONT_Z = SHELL_MIN;
 
-   private MekanicalFactoryPonderScene() {
-   }
+    private static final BlockPos CONTROLLER = new BlockPos(4, 4, FRONT_Z);
+    private static final BlockPos INPUT_PORT = new BlockPos(3, 3, FRONT_Z);
+    private static final BlockPos CATALYST_PORT = new BlockPos(4, 3, FRONT_Z);
+    private static final BlockPos OUTPUT_PORT = new BlockPos(5, 3, FRONT_Z);
+    private static final BlockPos ENERGY_PORT = new BlockPos(4, 2, FRONT_Z);
 
-   public static void build(SceneBuilder var0, SceneBuildingUtil var1) {
-      CreateSceneBuilder var2 = new CreateSceneBuilder(var0);
-      var2.title("mekanical_factory_structure", "Mekanical Factory Structure");
-      var2.configureBasePlate(0, 0, 9);
-      var2.scaleSceneView(0.58F);
-      resetTemplate(var2, var1);
-      showSupportedSizes(var2, var1);
-      showShellAndExternalComponents(var2, var1);
-      showInternalUpgrades(var2, var1);
-   }
+    private static final List<BlockPos> SPEED_CORES = List.of(
+            new BlockPos(3, 2, 3),
+            new BlockPos(3, 3, 3),
+            new BlockPos(3, 4, 3),
+            new BlockPos(3, 2, 4));
+    private static final List<BlockPos> ENERGY_CORES = List.of(
+            new BlockPos(4, 2, 3),
+            new BlockPos(4, 3, 3),
+            new BlockPos(4, 4, 3),
+            new BlockPos(4, 3, 4));
+    private static final List<BlockPos> FLUID_CORES = List.of(
+            new BlockPos(5, 2, 3),
+            new BlockPos(5, 3, 3));
+    private static final List<BlockPos> CATALYST_CORES = List.of(
+            new BlockPos(5, 4, 3),
+            new BlockPos(5, 2, 4),
+            new BlockPos(5, 3, 4));
 
-   private static void resetTemplate(CreateSceneBuilder var0, SceneBuildingUtil var1) {
-      var0.world().setBlocks(var1.select().fromTo(0, 0, 0, 8, 0, 8), Blocks.SMOOTH_STONE.defaultBlockState(), false);
-      var0.world().setBlocks(var1.select().layersFrom(1), Blocks.AIR.defaultBlockState(), false);
-      var0.showBasePlate();
-      var0.idle(12);
-   }
+    private MekanicalFactoryPonderScene() {
+    }
 
-   private static void showSupportedSizes(CreateSceneBuilder var0, SceneBuildingUtil var1) {
-      showSizeWireframe(var0, 3, PonderPalette.GREEN, 52);
-      var0.overlay()
-         .showText(52)
-         .attachKeyFrame()
-         .colored(PonderPalette.GREEN)
-         .text("The smallest valid factory is 3x3x3")
-         .placeNearTarget()
-         .pointAt(var1.vector().of(4.5, 4.0, 4.5));
-      var0.idle(58);
+    public static void build(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("mekanical_factory_structure", "Mekanical Factory Structure");
+        scene.configureBasePlate(0, 0, 9);
+        scene.scaleSceneView(0.58F);
 
-      for (int var2 = 4; var2 <= 6; var2++) {
-         showSizeWireframe(var0, var2, PonderPalette.WHITE, 16);
-         var0.idle(16);
-      }
+        resetTemplate(scene, util);
+        showSupportedSizes(scene, util);
+        showShellAndExternalComponents(scene, util);
+        showInternalUpgrades(scene, util);
+    }
 
-      showSizeWireframe(var0, 7, PonderPalette.BLUE, 64);
-      var0.overlay()
-         .showText(64)
-         .attachKeyFrame()
-         .colored(PonderPalette.BLUE)
-         .text("Every whole size through 7x7x7 is supported")
-         .placeNearTarget()
-         .pointAt(var1.vector().of(4.5, 8.0, 4.5));
-      var0.idle(72);
-   }
+    private static void resetTemplate(CreateSceneBuilder scene, SceneBuildingUtil util) {
+        scene.world().setBlocks(util.select().fromTo(0, 0, 0, 8, 0, 8),
+                Blocks.SMOOTH_STONE.defaultBlockState(), false);
+        scene.world().setBlocks(util.select().layersFrom(1), Blocks.AIR.defaultBlockState(), false);
+        scene.showBasePlate();
+        scene.idle(12);
+    }
 
-   private static void showSizeWireframe(CreateSceneBuilder var0, int var1, PonderPalette var2, int var3) {
-      double var4 = 4.5 - (double)var1 / 2.0;
-      double var6 = 4.5 + (double)var1 / 2.0;
-      double var8 = 1.0;
-      double var10 = (double)(1 + var1);
-      Vec3 var12 = new Vec3(var4, var8, var4);
-      Vec3 var13 = new Vec3(var6, var8, var4);
-      Vec3 var14 = new Vec3(var4, var8, var6);
-      Vec3 var15 = new Vec3(var6, var8, var6);
-      Vec3 var16 = new Vec3(var4, var10, var4);
-      Vec3 var17 = new Vec3(var6, var10, var4);
-      Vec3 var18 = new Vec3(var4, var10, var6);
-      Vec3 var19 = new Vec3(var6, var10, var6);
-      var0.overlay().showBigLine(var2, var12, var13, var3);
-      var0.overlay().showBigLine(var2, var13, var15, var3);
-      var0.overlay().showBigLine(var2, var15, var14, var3);
-      var0.overlay().showBigLine(var2, var14, var12, var3);
-      var0.overlay().showBigLine(var2, var16, var17, var3);
-      var0.overlay().showBigLine(var2, var17, var19, var3);
-      var0.overlay().showBigLine(var2, var19, var18, var3);
-      var0.overlay().showBigLine(var2, var18, var16, var3);
-      var0.overlay().showBigLine(var2, var12, var16, var3);
-      var0.overlay().showBigLine(var2, var13, var17, var3);
-      var0.overlay().showBigLine(var2, var14, var18, var3);
-      var0.overlay().showBigLine(var2, var15, var19, var3);
-   }
+    private static void showSupportedSizes(CreateSceneBuilder scene, SceneBuildingUtil util) {
+        showSizeWireframe(scene, 3, PonderPalette.GREEN, 52);
+        scene.overlay().showText(52)
+                .attachKeyFrame()
+                .colored(PonderPalette.GREEN)
+                .text("The smallest valid factory is 3x3x3")
+                .placeNearTarget()
+                .pointAt(util.vector().of(4.5, 4.0, 4.5));
+        scene.idle(58);
 
-   private static void showShellAndExternalComponents(CreateSceneBuilder var0, SceneBuildingUtil var1) {
-      placeFiveByFiveShell(var0, var1);
-      Selection var2 = shellSelection(var1);
-      var0.world().showSection(var2, Direction.DOWN);
-      var0.overlay()
-         .showText(50)
-         .attachKeyFrame()
-         .text("This 5x5x5 shell is a clear mid-sized example")
-         .placeNearTarget()
-         .pointAt(var1.vector().blockSurface(new BlockPos(4, 5, 4), Direction.UP));
-      var0.idle(58);
-      var0.world().setBlock(CONTROLLER, controllerState(), false);
-      var0.overlay().showOutline(PonderPalette.WHITE, "factory_controller", var1.select().position(CONTROLLER), 54);
-      var0.overlay()
-         .showText(54)
-         .attachKeyFrame()
-         .text("Place exactly one Controller and at least one Port on a flat face")
-         .placeNearTarget()
-         .pointAt(var1.vector().blockSurface(CONTROLLER, Direction.NORTH));
-      var0.idle(62);
-      var0.world().setBlock(INPUT_PORT, portState(MekanicalFactoryPortMode.INPUT), false);
-      var0.idle(5);
-      var0.world().setBlock(CATALYST_PORT, portState(MekanicalFactoryPortMode.CATALYST), false);
-      var0.idle(5);
-      var0.world().setBlock(OUTPUT_PORT, portState(MekanicalFactoryPortMode.OUTPUT), false);
-      var0.idle(5);
-      var0.world().setBlock(ENERGY_PORT, portState(MekanicalFactoryPortMode.ENERGY), false);
-      var0.overlay().showOutline(PonderPalette.RED, "input_port", var1.select().position(INPUT_PORT), 66);
-      var0.overlay().showOutline(PonderPalette.INPUT, "catalyst_port", var1.select().position(CATALYST_PORT), 66);
-      var0.overlay().showOutline(PonderPalette.BLUE, "output_port", var1.select().position(OUTPUT_PORT), 66);
-      var0.overlay().showOutline(PonderPalette.GREEN, "energy_port", var1.select().position(ENERGY_PORT), 66);
-      var0.overlay()
-         .showText(66)
-         .attachKeyFrame()
-         .text("Ports switch between red input, yellow catalyst, blue output, and green energy")
-         .placeNearTarget()
-         .pointAt(var1.vector().blockSurface(CATALYST_PORT, Direction.NORTH));
-      var0.idle(74);
-   }
+        for (int size = 4; size <= 6; size++) {
+            showSizeWireframe(scene, size, PonderPalette.WHITE, 16);
+            scene.idle(16);
+        }
 
-   private static void showInternalUpgrades(CreateSceneBuilder var0, SceneBuildingUtil var1) {
-      Selection var2 = var1.select().fromTo(2, 1, 2, 6, 5, 2);
-      var0.world().hideSection(var2, Direction.NORTH);
-      var0.rotateCameraY(18.0F);
-      var0.idle(28);
-      Selection var3 = positions(var1, SPEED_CORES);
-      placeBlocks(var0, SPEED_CORES, ((BlockTile)ModBlocks.MEKANICAL_FACTORY_SPEED_CORE.get()).defaultBlockState());
-      var0.world().showSection(var3, Direction.DOWN);
-      var0.overlay().showOutline(PonderPalette.FAST, "speed_cores", var3, 50);
-      var0.overlay()
-         .showText(50)
-         .attachKeyFrame()
-         .colored(PonderPalette.FAST)
-         .text("Every Speed Core increases processing speed; excess speed becomes parallel operations")
-         .placeNearTarget()
-         .pointAt(var1.vector().centerOf(3, 3, 3));
-      var0.idle(58);
-      Selection var4 = positions(var1, ENERGY_CORES);
-      placeBlocks(var0, ENERGY_CORES, ((BlockTile)ModBlocks.MEKANICAL_FACTORY_ENERGY_CORE.get()).defaultBlockState());
-      var0.world().showSection(var4, Direction.DOWN);
-      var0.overlay().showOutline(PonderPalette.BLUE, "energy_cores", var4, 50);
-      var0.overlay()
-         .showText(50)
-         .attachKeyFrame()
-         .colored(PonderPalette.BLUE)
-         .text("Every Energy Core adds 100 kFE of storage")
-         .placeNearTarget()
-         .pointAt(var1.vector().centerOf(4, 3, 3));
-      var0.idle(58);
-      Selection var5 = positions(var1, FLUID_CORES);
-      placeBlocks(var0, FLUID_CORES, ((BlockTile)ModBlocks.MEKANICAL_FACTORY_FLUID_CORE.get()).defaultBlockState());
-      var0.world().showSection(var5, Direction.DOWN);
-      var0.overlay().showOutline(PonderPalette.GREEN, "fluid_cores", var5, 50);
-      var0.overlay()
-         .showText(50)
-         .attachKeyFrame()
-         .colored(PonderPalette.GREEN)
-         .text("Only the first 2 Fluid Cores take effect")
-         .placeNearTarget()
-         .pointAt(var1.vector().centerOf(5, 3, 3));
-      var0.idle(62);
-      Selection var6 = positions(var1, CATALYST_CORES);
-      placeBlocks(var0, CATALYST_CORES, ((BlockTile)ModBlocks.MEKANICAL_FACTORY_CATALYST_CORE.get()).defaultBlockState());
-      var0.world().showSection(var6, Direction.DOWN);
-      var0.overlay().showOutline(PonderPalette.INPUT, "catalyst_cores", var6, 50);
-      var0.overlay()
-         .showText(50)
-         .attachKeyFrame()
-         .colored(PonderPalette.INPUT)
-         .text("Each of the first 3 Catalyst Cores unlocks 2 more slots")
-         .placeNearTarget()
-         .pointAt(var1.vector().centerOf(5, 3, 4));
-      var0.idle(58);
-      var0.rotateCameraY(-18.0F);
-      var0.world().showSection(var2, Direction.SOUTH);
-      var0.idle(36);
-   }
+        showSizeWireframe(scene, 7, PonderPalette.BLUE, 64);
+        scene.overlay().showText(64)
+                .attachKeyFrame()
+                .colored(PonderPalette.BLUE)
+                .text("Every whole size through 7x7x7 is supported")
+                .placeNearTarget()
+                .pointAt(util.vector().of(4.5, 8.0, 4.5));
+        scene.idle(72);
+    }
 
-   private static void placeFiveByFiveShell(CreateSceneBuilder var0, SceneBuildingUtil var1) {
-      for (int var2 = 2; var2 <= 6; var2++) {
-         for (int var3 = 1; var3 <= 5; var3++) {
-            for (int var4 = 2; var4 <= 6; var4++) {
-               int var5 = (var2 != 2 && var2 != 6 ? 0 : 1) + (var3 != 1 && var3 != 5 ? 0 : 1) + (var4 != 2 && var4 != 6 ? 0 : 1);
-               if (var5 != 0) {
-                  BlockState var6 = var5 >= 2
-                     ? ((BlockBasicMultiblock)ModBlocks.MEKANICAL_FACTORY_CASING.get()).defaultBlockState()
-                     : ((BlockStructuralGlass)MekanismBlocks.STRUCTURAL_GLASS.get()).defaultBlockState();
-                  var0.world().setBlock(var1.grid().at(var2, var3, var4), var6, false);
-               }
+    private static void showSizeWireframe(CreateSceneBuilder scene, int size,
+            PonderPalette palette, int duration) {
+        double min = 4.5D - size / 2.0D;
+        double max = 4.5D + size / 2.0D;
+        double bottom = SHELL_BOTTOM;
+        double top = SHELL_BOTTOM + size;
+
+        Vec3 bottomNorthWest = new Vec3(min, bottom, min);
+        Vec3 bottomNorthEast = new Vec3(max, bottom, min);
+        Vec3 bottomSouthWest = new Vec3(min, bottom, max);
+        Vec3 bottomSouthEast = new Vec3(max, bottom, max);
+        Vec3 topNorthWest = new Vec3(min, top, min);
+        Vec3 topNorthEast = new Vec3(max, top, min);
+        Vec3 topSouthWest = new Vec3(min, top, max);
+        Vec3 topSouthEast = new Vec3(max, top, max);
+
+        scene.overlay().showBigLine(palette, bottomNorthWest, bottomNorthEast, duration);
+        scene.overlay().showBigLine(palette, bottomNorthEast, bottomSouthEast, duration);
+        scene.overlay().showBigLine(palette, bottomSouthEast, bottomSouthWest, duration);
+        scene.overlay().showBigLine(palette, bottomSouthWest, bottomNorthWest, duration);
+        scene.overlay().showBigLine(palette, topNorthWest, topNorthEast, duration);
+        scene.overlay().showBigLine(palette, topNorthEast, topSouthEast, duration);
+        scene.overlay().showBigLine(palette, topSouthEast, topSouthWest, duration);
+        scene.overlay().showBigLine(palette, topSouthWest, topNorthWest, duration);
+        scene.overlay().showBigLine(palette, bottomNorthWest, topNorthWest, duration);
+        scene.overlay().showBigLine(palette, bottomNorthEast, topNorthEast, duration);
+        scene.overlay().showBigLine(palette, bottomSouthWest, topSouthWest, duration);
+        scene.overlay().showBigLine(palette, bottomSouthEast, topSouthEast, duration);
+    }
+
+    private static void showShellAndExternalComponents(CreateSceneBuilder scene,
+            SceneBuildingUtil util) {
+        placeFiveByFiveShell(scene, util);
+        Selection shell = shellSelection(util);
+        scene.world().showSection(shell, Direction.DOWN);
+        scene.overlay().showText(50)
+                .attachKeyFrame()
+                .text("This 5x5x5 shell is a clear mid-sized example")
+                .placeNearTarget()
+                .pointAt(util.vector().blockSurface(new BlockPos(4, SHELL_TOP, 4), Direction.UP));
+        scene.idle(58);
+
+        scene.world().setBlock(CONTROLLER, controllerState(), false);
+        scene.overlay().showOutline(PonderPalette.WHITE, "factory_controller",
+                util.select().position(CONTROLLER), 54);
+        scene.overlay().showText(54)
+                .attachKeyFrame()
+                .text("Place exactly one Controller and at least one Port on a flat face")
+                .placeNearTarget()
+                .pointAt(util.vector().blockSurface(CONTROLLER, Direction.NORTH));
+        scene.idle(62);
+
+        scene.world().setBlock(INPUT_PORT, portState(MekanicalFactoryPortMode.INPUT), false);
+        scene.idle(5);
+        scene.world().setBlock(CATALYST_PORT, portState(MekanicalFactoryPortMode.CATALYST), false);
+        scene.idle(5);
+        scene.world().setBlock(OUTPUT_PORT, portState(MekanicalFactoryPortMode.OUTPUT), false);
+        scene.idle(5);
+        scene.world().setBlock(ENERGY_PORT, portState(MekanicalFactoryPortMode.ENERGY), false);
+        scene.overlay().showOutline(PonderPalette.RED, "input_port",
+                util.select().position(INPUT_PORT), 66);
+        scene.overlay().showOutline(PonderPalette.INPUT, "catalyst_port",
+                util.select().position(CATALYST_PORT), 66);
+        scene.overlay().showOutline(PonderPalette.BLUE, "output_port",
+                util.select().position(OUTPUT_PORT), 66);
+        scene.overlay().showOutline(PonderPalette.GREEN, "energy_port",
+                util.select().position(ENERGY_PORT), 66);
+        scene.overlay().showText(66)
+                .attachKeyFrame()
+                .text("Ports switch between red input, yellow catalyst, blue output, and green energy")
+                .placeNearTarget()
+                .pointAt(util.vector().blockSurface(CATALYST_PORT, Direction.NORTH));
+        scene.idle(74);
+    }
+
+    private static void showInternalUpgrades(CreateSceneBuilder scene, SceneBuildingUtil util) {
+        Selection frontFace = util.select().fromTo(
+                SHELL_MIN, SHELL_BOTTOM, FRONT_Z,
+                SHELL_MAX, SHELL_TOP, FRONT_Z);
+        scene.world().hideSection(frontFace, Direction.NORTH);
+        scene.rotateCameraY(18);
+        scene.idle(28);
+
+        Selection speed = positions(util, SPEED_CORES);
+        placeBlocks(scene, SPEED_CORES,
+                ModBlocks.MEKANICAL_FACTORY_SPEED_CORE.get().defaultBlockState());
+        scene.world().showSection(speed, Direction.DOWN);
+        scene.overlay().showOutline(PonderPalette.FAST, "speed_cores", speed, 50);
+        scene.overlay().showText(50)
+                .attachKeyFrame()
+                .colored(PonderPalette.FAST)
+                .text("Every Speed Core increases processing speed; excess speed becomes parallel operations")
+                .placeNearTarget()
+                .pointAt(util.vector().centerOf(3, 3, 3));
+        scene.idle(58);
+
+        Selection energy = positions(util, ENERGY_CORES);
+        placeBlocks(scene, ENERGY_CORES,
+                ModBlocks.MEKANICAL_FACTORY_ENERGY_CORE.get().defaultBlockState());
+        scene.world().showSection(energy, Direction.DOWN);
+        scene.overlay().showOutline(PonderPalette.BLUE, "energy_cores", energy, 50);
+        scene.overlay().showText(50)
+                .attachKeyFrame()
+                .colored(PonderPalette.BLUE)
+                .text("Every Energy Core adds 100 kFE of storage")
+                .placeNearTarget()
+                .pointAt(util.vector().centerOf(4, 3, 3));
+        scene.idle(58);
+
+        Selection fluid = positions(util, FLUID_CORES);
+        placeBlocks(scene, FLUID_CORES,
+                ModBlocks.MEKANICAL_FACTORY_FLUID_CORE.get().defaultBlockState());
+        scene.world().showSection(fluid, Direction.DOWN);
+        scene.overlay().showOutline(PonderPalette.GREEN, "fluid_cores", fluid, 50);
+        scene.overlay().showText(50)
+                .attachKeyFrame()
+                .colored(PonderPalette.GREEN)
+                .text("Only the first 2 Fluid Cores take effect")
+                .placeNearTarget()
+                .pointAt(util.vector().centerOf(5, 3, 3));
+        scene.idle(62);
+
+        Selection catalyst = positions(util, CATALYST_CORES);
+        placeBlocks(scene, CATALYST_CORES,
+                ModBlocks.MEKANICAL_FACTORY_CATALYST_CORE.get().defaultBlockState());
+        scene.world().showSection(catalyst, Direction.DOWN);
+        scene.overlay().showOutline(PonderPalette.INPUT, "catalyst_cores", catalyst, 50);
+        scene.overlay().showText(50)
+                .attachKeyFrame()
+                .colored(PonderPalette.INPUT)
+                .text("Each of the first 3 Catalyst Cores unlocks 2 more slots")
+                .placeNearTarget()
+                .pointAt(util.vector().centerOf(5, 3, 4));
+        scene.idle(58);
+
+        scene.rotateCameraY(-18);
+        scene.world().showSection(frontFace, Direction.SOUTH);
+        scene.idle(36);
+    }
+
+    private static void placeFiveByFiveShell(CreateSceneBuilder scene, SceneBuildingUtil util) {
+        for (int x = SHELL_MIN; x <= SHELL_MAX; x++) {
+            for (int y = SHELL_BOTTOM; y <= SHELL_TOP; y++) {
+                for (int z = SHELL_MIN; z <= SHELL_MAX; z++) {
+                    int boundaryCount = (x == SHELL_MIN || x == SHELL_MAX ? 1 : 0)
+                            + (y == SHELL_BOTTOM || y == SHELL_TOP ? 1 : 0)
+                            + (z == SHELL_MIN || z == SHELL_MAX ? 1 : 0);
+                    if (boundaryCount == 0) {
+                        continue;
+                    }
+                    BlockState state = boundaryCount >= 2
+                            ? ModBlocks.MEKANICAL_FACTORY_CASING.get().defaultBlockState()
+                            : MekanismBlocks.STRUCTURAL_GLASS.get().defaultBlockState();
+                    scene.world().setBlock(util.grid().at(x, y, z), state, false);
+                }
             }
-         }
-      }
-   }
+        }
+    }
 
-   private static Selection shellSelection(SceneBuildingUtil var0) {
-      return var0.select()
-         .fromTo(2, 1, 2, 6, 1, 6)
-         .add(var0.select().fromTo(2, 5, 2, 6, 5, 6))
-         .add(var0.select().fromTo(2, 2, 2, 2, 4, 6))
-         .add(var0.select().fromTo(6, 2, 2, 6, 4, 6))
-         .add(var0.select().fromTo(3, 2, 2, 5, 4, 2))
-         .add(var0.select().fromTo(3, 2, 6, 5, 4, 6));
-   }
+    private static Selection shellSelection(SceneBuildingUtil util) {
+        return util.select().fromTo(SHELL_MIN, SHELL_BOTTOM, SHELL_MIN,
+                        SHELL_MAX, SHELL_BOTTOM, SHELL_MAX)
+                .add(util.select().fromTo(SHELL_MIN, SHELL_TOP, SHELL_MIN,
+                        SHELL_MAX, SHELL_TOP, SHELL_MAX))
+                .add(util.select().fromTo(SHELL_MIN, SHELL_BOTTOM + 1, SHELL_MIN,
+                        SHELL_MIN, SHELL_TOP - 1, SHELL_MAX))
+                .add(util.select().fromTo(SHELL_MAX, SHELL_BOTTOM + 1, SHELL_MIN,
+                        SHELL_MAX, SHELL_TOP - 1, SHELL_MAX))
+                .add(util.select().fromTo(SHELL_MIN + 1, SHELL_BOTTOM + 1, SHELL_MIN,
+                        SHELL_MAX - 1, SHELL_TOP - 1, SHELL_MIN))
+                .add(util.select().fromTo(SHELL_MIN + 1, SHELL_BOTTOM + 1, SHELL_MAX,
+                        SHELL_MAX - 1, SHELL_TOP - 1, SHELL_MAX));
+    }
 
-   private static BlockState controllerState() {
-      return (BlockState)((BlockBasicMultiblock)ModBlocks.FLUID_MEKANICAL_FACTORY.get())
-         .defaultBlockState()
-         .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
-   }
+    private static BlockState controllerState() {
+        return ModBlocks.FLUID_MEKANICAL_FACTORY.get().defaultBlockState()
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
+    }
 
-   private static BlockState portState(MekanicalFactoryPortMode var0) {
-      return (BlockState)((BlockMekanicalFactoryPort)ModBlocks.MEKANICAL_FACTORY_PORT.get()).defaultBlockState().setValue(BlockMekanicalFactoryPort.MODE, var0);
-   }
+    private static BlockState portState(MekanicalFactoryPortMode mode) {
+        return ModBlocks.MEKANICAL_FACTORY_PORT.get().defaultBlockState()
+                .setValue(BlockMekanicalFactoryPort.MODE, mode);
+    }
 
-   private static Selection positions(SceneBuildingUtil var0, List<BlockPos> var1) {
-      Selection var2 = var0.select().position((BlockPos)var1.getFirst());
+    private static Selection positions(SceneBuildingUtil util, List<BlockPos> positions) {
+        Selection selection = util.select().position(positions.getFirst());
+        for (int index = 1; index < positions.size(); index++) {
+            selection = selection.add(util.select().position(positions.get(index)));
+        }
+        return selection;
+    }
 
-      for (int var3 = 1; var3 < var1.size(); var3++) {
-         var2 = var2.add(var0.select().position((BlockPos)var1.get(var3)));
-      }
-
-      return var2;
-   }
-
-   private static void placeBlocks(CreateSceneBuilder var0, List<BlockPos> var1, BlockState var2) {
-      for (BlockPos var4 : var1) {
-         var0.world().setBlock(var4, var2, false);
-      }
-   }
+    private static void placeBlocks(CreateSceneBuilder scene, List<BlockPos> positions,
+            BlockState state) {
+        for (BlockPos pos : positions) {
+            scene.world().setBlock(pos, state, false);
+        }
+    }
 }

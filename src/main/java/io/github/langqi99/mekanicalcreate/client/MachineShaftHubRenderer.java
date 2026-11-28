@@ -1,64 +1,53 @@
-package io.github.langqi99.aenx_mekanical_create.client;
+package io.github.langqi99.mekanicalcreate.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.simibubi.create.AllBlocks;
-import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import com.simibubi.create.AllPartialModels;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
-import com.simibubi.create.content.kinetics.simpleRelays.ShaftBlock;
-import net.minecraft.client.Minecraft;
+import io.github.langqi99.mekanicalcreate.content.KineticMachine;
+import io.github.langqi99.mekanicalcreate.content.KineticMachineBlock;
+import io.github.langqi99.mekanicalcreate.content.MachineShaft;
+import net.createmod.catnip.render.CachedBuffers;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
-import net.minecraft.core.BlockPos;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
-public final class MachineShaftHubRenderer implements BlockEntityRenderer<BlockEntity> {
-   private static final BlockState SHAFT = (BlockState)AllBlocks.SHAFT.getDefaultState().setValue(ShaftBlock.AXIS, Axis.Y);
-   private static final int FULL_LIGHT = 15728880;
+public final class MachineShaftHubRenderer<T extends BlockEntity & KineticMachine> implements BlockEntityRenderer<T> {
+    public MachineShaftHubRenderer(BlockEntityRendererProvider.Context context) {
+    }
 
-   public MachineShaftHubRenderer(Context var1) {
-   }
+    @Override
+    public void render(T machine, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        BlockState state = machine.getBlockState();
+        if (!(state.getBlock() instanceof KineticMachineBlock block)) {
+            return;
+        }
+        Direction face = block.shaftFace(state);
+        renderEnd(machine.shaft(), state, face, pose, buffers, light);
+        if (block.hasOppositeShaft()) {
+            renderEnd(machine.shaft(), state, face.getOpposite(), pose, buffers, light);
+        }
+    }
 
-   public void render(BlockEntity var1, float var2, PoseStack var3, MultiBufferSource var4, int var5, int var6) {
-      Level var7 = var1.getLevel();
-      BlockState var8 = var1.getBlockState();
-      if (var7 != null && var8.hasProperty(BlockStateProperties.FACING)) {
-         Direction var9 = (Direction)var8.getValue(BlockStateProperties.FACING);
-         if (!var9.getAxis().isVertical()) {
-            BlockPos var10 = var1.getBlockPos();
-            Direction[] var11 = new Direction[]{var9.getClockWise(), var9.getCounterClockWise()};
-            float var12 = 0.0F;
+    private void renderEnd(MachineShaft shaft, BlockState state, Direction face, PoseStack pose,
+                           MultiBufferSource buffers, int light) {
+        var vertices = buffers.getBuffer(RenderType.solid());
+        CachedBuffers.partialFacing(ClientRenderers.SHAFT_BEARING, state, face).light(light).renderInto(pose, vertices);
 
-            for (Direction var16 : var11) {
-               if (var7.getBlockEntity(var10.relative(var16)) instanceof KineticBlockEntity var17) {
-                  var12 = KineticBlockEntityRenderer.getAngleForBe(var17, var17.getBlockPos(), var16.getAxis());
-                  break;
-               }
-            }
-
-            for (Direction var22 : var11) {
-               var3.pushPose();
-               var3.translate(0.5 + (double)var22.getStepX() * 1.02, 0.5 + (double)var22.getStepY() * 1.02, 0.5 + (double)var22.getStepZ() * 1.02);
-               switch (var22.getAxis()) {
-                  case X:
-                     var3.mulPose(com.mojang.math.Axis.YP.rotationDegrees(90.0F));
-                     break;
-                  case Z:
-                     var3.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90.0F));
-               }
-
-               var3.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-var12));
-               var3.scale(0.62F, 0.62F, 0.62F);
-               var3.translate(-0.5, -0.5, -0.5);
-               Minecraft.getInstance().getBlockRenderer().renderSingleBlock(SHAFT, var3, var4, 15728880, var6);
-               var3.popPose();
-            }
-         }
-      }
-   }
+        // A connected half shaft stops at the block boundary. Show the cap just past
+        // the casing when the socket is open, so it remains visible at rest.
+        pose.pushPose();
+        Level level = shaft.getLevel();
+        if (level != null && level.getBlockState(shaft.getBlockPos().relative(face)).canBeReplaced()) {
+            double capOffset = 1 / 32.0;
+            pose.translate(face.getStepX() * capOffset, 0, face.getStepZ() * capOffset);
+        }
+        KineticBlockEntityRenderer.renderRotatingBuffer(shaft,
+                CachedBuffers.partialFacing(AllPartialModels.SHAFT_HALF, state, face), pose, vertices, light);
+        pose.popPose();
+    }
 }

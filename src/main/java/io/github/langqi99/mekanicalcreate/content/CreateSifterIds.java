@@ -1,16 +1,18 @@
-package io.github.langqi99.aenx_mekanical_create.content;
+package io.github.langqi99.mekanicalcreate.content;
 
 final class CreateSifterIds {
-   static final String NAMESPACE = "createsifter";
+    static final String NAMESPACE = "createsifter";
 
-   private CreateSifterIds() {
-   }
+    private CreateSifterIds() {
+    }
 
-   static boolean isSifterModule(String var0, String var1) {
-      return "createsifter".equals(var0) && ("sifter".equals(var1) || "brass_sifter".equals(var1));
-   }
+    static boolean isSifterModule(String namespace, String path) {
+        return NAMESPACE.equals(namespace)
+                && ("sifter".equals(path) || "brass_sifter".equals(path));
+    }
 
-   static boolean isSiftingRecipeType(String var0, String var1) {
-      return "createsifter".equals(var0) && ("sifting_type".equals(var1) || "sifting".equals(var1));
-   }
+    static boolean isSiftingRecipeType(String namespace, String path) {
+        return NAMESPACE.equals(namespace)
+                && ("sifting_type".equals(path) || "sifting".equals(path));
+    }
 }

@@ -1,7 +1,7 @@
-package io.github.langqi99.aenx_mekanical_create.content;
+package io.github.langqi99.mekanicalcreate.content;
 
 import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
-import io.github.langqi99.aenx_mekanical_create.MekanicalCreate;
+import io.github.langqi99.mekanicalcreate.MekanicalCreate;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -11,66 +11,79 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.Level;
 
+/**
+ * Lossless, conservative access to addon recipes which do not extend Create's
+ * {@link ProcessingRecipe}. No addon classes are linked directly.
+ */
 final class AddonRecipeIntrospection {
-   private static final List<String> OUTPUT_GETTERS = List.of("getResultStack", "getOutput", "getResult", "getResultItem");
+    private static final List<String> OUTPUT_GETTERS = List.of(
+            "getResultStack", "getOutput", "getResult", "getResultItem");
 
-   private AddonRecipeIntrospection() {
-   }
+    private AddonRecipeIntrospection() {
+    }
 
-   static boolean hasPotentialItemTransformation(Recipe<?> var0) {
-      if (!(var0 instanceof ProcessingRecipe var1)) {
-         return var0.getIngredients().isEmpty() ? false : hasItemStackGetter(var0.getClass());
-      } else {
-         return !var1.getRollableResults().isEmpty() || !var1.getFluidResults().isEmpty();
-      }
-   }
+    static boolean hasPotentialItemTransformation(Recipe<?> recipe) {
+        if (recipe instanceof ProcessingRecipe<?, ?> processing) {
+            return !processing.getRollableResults().isEmpty()
+                    || !processing.getFluidResults().isEmpty();
+        }
+        if (recipe.getIngredients().isEmpty()) {
+            return false;
+        }
+        return hasItemStackGetter(recipe.getClass());
+    }
 
-   static List<ItemStack> itemOutputs(Recipe<?> var0, Level var1) {
-      if (var0 instanceof ProcessingRecipe var11) {
-         return var11.getRollableResults().stream().map(var0x -> var0x.getStack().copy()).filter(var0x -> !var0x.isEmpty()).toList();
-      } else {
-         ArrayList var2 = new ArrayList();
-
-         try {
-            ItemStack var3 = var0.getResultItem(var1.registryAccess());
-            if (!var3.isEmpty()) {
-               var2.add(var3.copy());
+    static List<ItemStack> itemOutputs(Recipe<?> recipe, Level level) {
+        if (recipe instanceof ProcessingRecipe<?, ?> processing) {
+            return processing.getRollableResults().stream()
+                    .map(output -> output.getStack().copy())
+                    .filter(stack -> !stack.isEmpty())
+                    .toList();
+        }
+        List<ItemStack> outputs = new ArrayList<>();
+        try {
+            ItemStack result = recipe.getResultItem(level.registryAccess());
+            if (!result.isEmpty()) {
+                outputs.add(result.copy());
             }
-         } catch (RuntimeException | LinkageError var10) {
-         }
-
-         if (!var2.isEmpty()) {
-            return List.copyOf(var2);
-         } else {
-            for (String var4 : OUTPUT_GETTERS) {
-               try {
-                  Method var5 = var0.getClass().getMethod(var4);
-                  if (var5.getParameterCount() == 0
-                     && ItemStack.class.isAssignableFrom(var5.getReturnType())
-                     && var5.invoke(var0) instanceof ItemStack var7
-                     && !var7.isEmpty()) {
-                     return List.of(var7.copy());
-                  }
-               } catch (NoSuchMethodException var8) {
-               } catch (InvocationTargetException | LinkageError | IllegalAccessException var9) {
-                  MekanicalCreate.LOGGER.debug("Could not read addon recipe output from {}", var0.getClass().getName(), var9);
-                  return List.of();
-               }
+        } catch (LinkageError | RuntimeException ignored) {
+            // Some specialized recipes require a concrete RecipeInput instead.
+        }
+        if (!outputs.isEmpty()) {
+            return List.copyOf(outputs);
+        }
+        for (String getter : OUTPUT_GETTERS) {
+            try {
+                Method method = recipe.getClass().getMethod(getter);
+                if (method.getParameterCount() != 0
+                        || !ItemStack.class.isAssignableFrom(method.getReturnType())) {
+                    continue;
+                }
+                Object value = method.invoke(recipe);
+                if (value instanceof ItemStack stack && !stack.isEmpty()) {
+                    return List.of(stack.copy());
+                }
+            } catch (NoSuchMethodException ignored) {
+                // Getter names are intentionally probed across unrelated addons.
+            } catch (IllegalAccessException | InvocationTargetException
+                     | LinkageError exception) {
+                MekanicalCreate.LOGGER.debug(
+                        "Could not read addon recipe output from {}",
+                        recipe.getClass().getName(), exception);
+                return List.of();
             }
+        }
+        return List.of();
+    }
 
-            return List.of();
-         }
-      }
-   }
-
-   private static boolean hasItemStackGetter(Class<?> var0) {
-      for (Method var4 : var0.getMethods()) {
-         String var5 = var4.getName().toLowerCase(Locale.ROOT);
-         if ((var5.contains("result") || var5.contains("output")) && ItemStack.class.isAssignableFrom(var4.getReturnType())) {
-            return true;
-         }
-      }
-
-      return false;
-   }
+    private static boolean hasItemStackGetter(Class<?> recipeClass) {
+        for (Method method : recipeClass.getMethods()) {
+            String name = method.getName().toLowerCase(Locale.ROOT);
+            if ((name.contains("result") || name.contains("output"))
+                    && ItemStack.class.isAssignableFrom(method.getReturnType())) {
+                return true;
+            }
+        }
+        return false;
+    }
 }

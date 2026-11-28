@@ -1,35 +1,40 @@
-package io.github.langqi99.aenx_mekanical_create.content;
+package io.github.langqi99.mekanicalcreate.content;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Map.Entry;
 
+/**
+ * Per-machine cursors for groups of recipes that are otherwise equally
+ * preferred. Keeping one cursor per group prevents an unrelated ambiguous
+ * recipe from changing which result another input produces next.
+ */
 final class RecipeRoundRobinState {
-   static final int MAX_GROUPS = 128;
-   private final LinkedHashMap<String, Long> cursors = new LinkedHashMap<String, Long>(16, 0.75F, true) {
-      @Override
-      protected boolean removeEldestEntry(Entry<String, Long> var1) {
-         return this.size() > 128;
-      }
-   };
+    static final int MAX_GROUPS = 128;
 
-   RecipeRoundRobinState() {
-   }
+    private final LinkedHashMap<String, Long> cursors = new LinkedHashMap<>(16, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, Long> eldest) {
+            return size() > MAX_GROUPS;
+        }
+    };
 
-   long cursor(String var1) {
-      return this.cursors.getOrDefault(var1, 0L);
-   }
+    long cursor(String group) {
+        return cursors.getOrDefault(group, 0L);
+    }
 
-   void advance(String var1) {
-      this.cursors.compute(var1, (var0, var1x) -> var1x == null ? 1L : var1x + 1L);
-   }
+    void advance(String group) {
+        cursors.compute(group, (ignored, cursor) -> cursor == null ? 1L : cursor + 1L);
+    }
 
-   Map<String, Long> snapshot() {
-      return Map.copyOf(this.cursors);
-   }
+    Map<String, Long> snapshot() {
+        return Map.copyOf(cursors);
+    }
 
-   void restore(Map<String, Long> var1) {
-      this.cursors.clear();
-      var1.entrySet().stream().sorted(Entry.comparingByKey()).limit(128L).forEach(var1x -> this.cursors.put((String)var1x.getKey(), (Long)var1x.getValue()));
-   }
+    void restore(Map<String, Long> restored) {
+        cursors.clear();
+        restored.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey())
+                .limit(MAX_GROUPS)
+                .forEach(entry -> cursors.put(entry.getKey(), entry.getValue()));
+    }
 }

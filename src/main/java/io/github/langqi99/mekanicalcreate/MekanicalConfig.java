@@ -1,39 +1,26 @@
 package io.github.langqi99.mekanicalcreate;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.common.ModConfigSpec.BooleanValue;
-import net.neoforged.neoforge.common.ModConfigSpec.Builder;
 
+/** Common config for the shaft generation. */
 public final class MekanicalConfig {
-   private static final Builder BUILDER = new Builder();
-   public static final BooleanValue ENABLE_FULL_JEI_RECIPES = BUILDER.comment(
-         new String[]{
-            "Register one JEI display for every energy-capable item instead of a",
-            "single aggregate info page. Faithful to 0.2.x but costs tens of",
-            "seconds of JEI load time on large packs."
-         }
-      )
-      .define("enableFullJeiRecipes", false);
-   public static final BooleanValue ENABLE_STRESS_REQUIREMENT = BUILDER.comment("Machines need a connected Create shaft with enough stress to run.")
-      .define("enableStressRequirement", true);
-   public static final ModConfigSpec SPEC = BUILDER.build();
+    private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
-   private MekanicalConfig() {
-   }
+    private static final ModConfigSpec.BooleanValue ENABLE_SHAFT_GENERATION = BUILDER
+            .comment("Generate Forge Energy inside Mekanical machines from Create rotation.",
+                    "When disabled, shafts transmit rotation without adding generator load.")
+            .define("enableStressRequirement", true);
 
-   public static boolean fullJeiRecipes() {
-      return bool(ENABLE_FULL_JEI_RECIPES, false);
-   }
+    public static final ModConfigSpec SPEC = BUILDER.build();
 
-   public static boolean stressRequirementEnabled() {
-      return bool(ENABLE_STRESS_REQUIREMENT, true);
-   }
+    private MekanicalConfig() {
+    }
 
-   private static boolean bool(BooleanValue var0, boolean var1) {
-      try {
-         return (Boolean)var0.get();
-      } catch (IllegalStateException var3) {
-         return var1;
-      }
-   }
+    public static boolean shaftGenerationEnabled() {
+        try {
+            return ENABLE_SHAFT_GENERATION.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return true;
+        }
+    }
 }

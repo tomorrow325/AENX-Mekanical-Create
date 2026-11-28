@@ -1,8 +1,8 @@
-package io.github.langqi99.aenx_mekanical_create.client;
+package io.github.langqi99.mekanicalcreate.client;
 
-import io.github.langqi99.aenx_mekanical_create.content.MekanicalFactoryContainer;
-import io.github.langqi99.aenx_mekanical_create.content.MekanicalFactoryControllerBlockEntity;
-import io.github.langqi99.aenx_mekanical_create.content.MekanicalFactoryGuiLayout;
+import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryControllerBlockEntity;
+import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryContainer;
+import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryGuiLayout;
 import java.util.ArrayList;
 import java.util.List;
 import mekanism.api.inventory.IInventorySlot;
@@ -23,102 +23,87 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import org.jetbrains.annotations.NotNull;
 
-public final class FluidMekanicalFactoryScreen extends GuiMekanismTile<MekanicalFactoryControllerBlockEntity, MekanicalFactoryContainer> {
-   private final List<GuiFluidGauge> inputGauges = new ArrayList<>();
-   private final List<GuiFluidGauge> outputGauges = new ArrayList<>();
+public final class FluidMekanicalFactoryScreen extends GuiMekanismTile<
+        MekanicalFactoryControllerBlockEntity,
+        MekanicalFactoryContainer> {
 
-   public FluidMekanicalFactoryScreen(MekanicalFactoryContainer var1, Inventory var2, Component var3) {
-      super(var1, var2, var3);
-      int var4 = ((MekanicalFactoryControllerBlockEntity)this.tile).getFluidTankCount();
-      int var5 = ((MekanicalFactoryControllerBlockEntity)this.tile).getCatalystSlotCount();
-      this.imageWidth = MekanicalFactoryGuiLayout.imageWidth(var4, var5);
-      this.imageHeight = 190;
-      this.inventoryLabelX = MekanicalFactoryGuiLayout.inventoryLabelX(var4, var5);
-      this.inventoryLabelY = 95;
-      this.dynamicSlots = true;
-   }
+    private final List<GuiFluidGauge> inputGauges = new ArrayList<>();
+    private final List<GuiFluidGauge> outputGauges = new ArrayList<>();
 
-   protected void addGuiElements() {
-      super.addGuiElements();
-      this.inputGauges.clear();
-      this.outputGauges.clear();
-      ((GuiVerticalPowerBar)this.addRenderableWidget(
-            new GuiVerticalPowerBar(this, ((MekanicalFactoryControllerBlockEntity)this.tile).getEnergyContainer(), 11, 24)
-         ))
-         .warning(WarningType.NOT_ENOUGH_ENERGY, ((MekanicalFactoryControllerBlockEntity)this.tile)::isEnergyStarved);
-      int var1 = ((MekanicalFactoryControllerBlockEntity)this.tile).getFluidTankCount();
-      int var2 = ((MekanicalFactoryControllerBlockEntity)this.tile).getCatalystSlotCount();
+    public FluidMekanicalFactoryScreen(
+            MekanicalFactoryContainer menu,
+            Inventory inventory, Component title) {
+        super(menu, inventory, title);
+        int tankCount = tile.getFluidTankCount();
+        int catalystSlotCount = tile.getCatalystSlotCount();
+        imageWidth = MekanicalFactoryGuiLayout.imageWidth(tankCount, catalystSlotCount);
+        imageHeight = MekanicalFactoryGuiLayout.IMAGE_HEIGHT;
+        inventoryLabelX = MekanicalFactoryGuiLayout.inventoryLabelX(
+                tankCount, catalystSlotCount);
+        inventoryLabelY = MekanicalFactoryGuiLayout.INVENTORY_LABEL_Y;
+        dynamicSlots = true;
+    }
 
-      for (int var3 = 0; var3 < var1; var3++) {
-         int var4 = var3;
-         GuiFluidGauge var5 = (GuiFluidGauge)this.addRenderableWidget(
-            new GuiFluidGauge(
-               () -> ((MekanicalFactoryControllerBlockEntity)this.tile).getAllInputFluidTanks().get(var4),
-               ((MekanicalFactoryControllerBlockEntity)this.tile)::getActiveFluidTanks,
-               GaugeType.SMALL_MED.with(DataType.INPUT),
-               this,
-               MekanicalFactoryGuiLayout.inputFluidGaugeX(var1, var2, var3),
-               24
-            )
-         );
-         GuiFluidGauge var6 = (GuiFluidGauge)this.addRenderableWidget(
-            new GuiFluidGauge(
-               () -> ((MekanicalFactoryControllerBlockEntity)this.tile).getAllOutputFluidTanks().get(var4),
-               ((MekanicalFactoryControllerBlockEntity)this.tile)::getActiveFluidTanks,
-               GaugeType.SMALL_MED.with(DataType.OUTPUT),
-               this,
-               MekanicalFactoryGuiLayout.outputFluidGaugeX(var1, var2, var3),
-               24
-            )
-         );
-         this.inputGauges.add(var5);
-         this.outputGauges.add(var6);
-      }
+    @Override
+    protected void addGuiElements() {
+        super.addGuiElements();
+        inputGauges.clear();
+        outputGauges.clear();
+        addRenderableWidget(new GuiVerticalPowerBar(this, tile.getEnergyContainer(),
+                MekanicalFactoryGuiLayout.POWER_BAR_X,
+                MekanicalFactoryGuiLayout.POWER_BAR_Y))
+                .warning(WarningType.NOT_ENOUGH_ENERGY, tile::isEnergyStarved);
+        int tankCount = tile.getFluidTankCount();
+        int catalystSlotCount = tile.getCatalystSlotCount();
+        for (int tank = 0; tank < tankCount; tank++) {
+            int index = tank;
+            GuiFluidGauge inputGauge = addRenderableWidget(new GuiFluidGauge(
+                    () -> tile.getAllInputFluidTanks().get(index),
+                    tile::getActiveFluidTanks,
+                    GaugeType.SMALL_MED.with(DataType.INPUT), this,
+                    MekanicalFactoryGuiLayout.inputFluidGaugeX(
+                            tankCount, catalystSlotCount, tank),
+                    MekanicalFactoryGuiLayout.FLUID_GAUGE_Y));
+            GuiFluidGauge outputGauge = addRenderableWidget(new GuiFluidGauge(
+                    () -> tile.getAllOutputFluidTanks().get(index),
+                    tile::getActiveFluidTanks,
+                    GaugeType.SMALL_MED.with(DataType.OUTPUT), this,
+                    MekanicalFactoryGuiLayout.outputFluidGaugeX(
+                            tankCount, catalystSlotCount, tank),
+                    MekanicalFactoryGuiLayout.FLUID_GAUGE_Y));
+            inputGauges.add(inputGauge);
+            outputGauges.add(outputGauge);
+        }
+        addRenderableWidget(new GuiProgress(tile::getScaledProgress,
+                ProgressType.SMALL_RIGHT, this,
+                MekanicalFactoryGuiLayout.progressX(tankCount, catalystSlotCount),
+                MekanicalFactoryGuiLayout.PROGRESS_Y));
+        addRenderableWidget(new GuiEnergyTab(this, () -> List.of(
+                MekanismLang.USING.translate(EnergyDisplay.of(
+                        tile.getActive() ? tile.getEnergyPerTick() : 0)),
+                MekanismLang.NEEDED.translate(EnergyDisplay.of(
+                        tile.getEnergyContainer().getNeeded())))));
+    }
 
-      this.addRenderableWidget(
-         new GuiProgress(
-            ((MekanicalFactoryControllerBlockEntity)this.tile)::getScaledProgress,
-            ProgressType.SMALL_RIGHT,
-            this,
-            MekanicalFactoryGuiLayout.progressX(var1, var2),
-            43
-         )
-      );
-      this.addRenderableWidget(
-         new GuiEnergyTab(
-            this,
-            () -> List.of(
-                  MekanismLang.USING
-                     .translate(
-                        new Object[]{
-                           EnergyDisplay.of(
-                              ((MekanicalFactoryControllerBlockEntity)this.tile).getActive()
-                                 ? ((MekanicalFactoryControllerBlockEntity)this.tile).getEnergyPerTick()
-                                 : 0L
-                           )
-                        }
-                     ),
-                  MekanismLang.NEEDED
-                     .translate(new Object[]{EnergyDisplay.of(((MekanicalFactoryControllerBlockEntity)this.tile).getEnergyContainer().getNeeded())})
-               )
-         )
-      );
-   }
+    @Override
+    protected DataType findDataType(InventoryContainerSlot slot) {
+        IInventorySlot inventorySlot = slot.getInventorySlot();
+        if (tile.getInputSlots().contains(inventorySlot)) {
+            return DataType.INPUT;
+        }
+        if (tile.getCatalystSlots().contains(inventorySlot)) {
+            return DataType.EXTRA;
+        }
+        if (tile.getOutputSlots().contains(inventorySlot)) {
+            return DataType.OUTPUT;
+        }
+        return super.findDataType(slot);
+    }
 
-   protected DataType findDataType(InventoryContainerSlot var1) {
-      IInventorySlot var2 = var1.getInventorySlot();
-      if (((MekanicalFactoryControllerBlockEntity)this.tile).getInputSlots().contains(var2)) {
-         return DataType.INPUT;
-      } else if (((MekanicalFactoryControllerBlockEntity)this.tile).getCatalystSlots().contains(var2)) {
-         return DataType.EXTRA;
-      } else {
-         return ((MekanicalFactoryControllerBlockEntity)this.tile).getOutputSlots().contains(var2) ? DataType.OUTPUT : super.findDataType(var1);
-      }
-   }
-
-   protected void drawForegroundText(@NotNull GuiGraphics var1, int var2, int var3) {
-      this.renderTitleText(var1);
-      this.renderInventoryText(var1);
-      super.drawForegroundText(var1, var2, var3);
-   }
+    @Override
+    protected void drawForegroundText(@NotNull GuiGraphics graphics, int mouseX, int mouseY) {
+        renderTitleText(graphics);
+        renderInventoryText(graphics);
+        super.drawForegroundText(graphics, mouseX, mouseY);
+    }
 }

@@ -1,36 +1,46 @@
-package io.github.langqi99.aenx_mekanical_create.content;
+package io.github.langqi99.mekanicalcreate.content;
 
+/**
+ * Exact fixed-point speed calculations for the multiblock factory.
+ *
+ * <p>One speed core contributes one additional normal processing tick of work.
+ * Unspent work crosses operation boundaries within the same game tick, so
+ * neither a rounded duration nor the one-tick floor discards throughput.</p>
+ */
 final class FactorySpeedSchedule {
-   private static final long SPEED_DENOMINATOR = 4L;
+    private static final long SPEED_DENOMINATOR = 4L;
 
-   private FactorySpeedSchedule() {
-   }
+    private FactorySpeedSchedule() {
+    }
 
-   static long workPerTick(int var0) {
-      return 4L * (1L + (long)Math.max(0, var0));
-   }
+    static long workPerTick(int speedCoreCount) {
+        return SPEED_DENOMINATOR * (1L + Math.max(0, speedCoreCount));
+    }
 
-   static long workPerOperation(int var0) {
-      return saturatedMultiply((long)Math.max(1, var0), 4L);
-   }
+    static long workPerOperation(int recipeDuration) {
+        return saturatedMultiply(Math.max(1, recipeDuration), SPEED_DENOMINATOR);
+    }
 
-   static long workToAdvance(long var0, long var2, long var4) {
-      return Math.min(Math.max(0L, var4), Math.max(0L, var0 - var2));
-   }
+    static long workToAdvance(long operationWork, long alreadyCompletedWork,
+                              long availableWork) {
+        return Math.min(Math.max(0, availableWork),
+                Math.max(0, operationWork - alreadyCompletedWork));
+    }
 
-   static long operationEnergy(long var0, long var2) {
-      return saturatedMultiply(Math.max(1L, var0), Math.max(1L, var2));
-   }
+    static long operationEnergy(long energyPerTick, long recipeDuration) {
+        return saturatedMultiply(Math.max(1, energyPerTick), Math.max(1, recipeDuration));
+    }
 
-   static long scaledEnergyPerTick(long var0, int var2) {
-      return saturatedMultiply(Math.max(1L, var0), 1L + (long)Math.max(0, var2));
-   }
+    static long scaledEnergyPerTick(long energyPerTick, int speedCoreCount) {
+        return saturatedMultiply(Math.max(1, energyPerTick),
+                1L + Math.max(0, speedCoreCount));
+    }
 
-   private static long saturatedMultiply(long var0, long var2) {
-      try {
-         return Math.multiplyExact(var0, var2);
-      } catch (ArithmeticException var5) {
-         return Long.MAX_VALUE;
-      }
-   }
+    private static long saturatedMultiply(long left, long right) {
+        try {
+            return Math.multiplyExact(left, right);
+        } catch (ArithmeticException ignored) {
+            return Long.MAX_VALUE;
+        }
+    }
 }

@@ -1,51 +1,57 @@
-package io.github.langqi99.aenx_mekanical_create.content;
+package io.github.langqi99.mekanicalcreate.content;
 
-import io.github.langqi99.aenx_mekanical_create.MekanicalCreate;
+import io.github.langqi99.mekanicalcreate.MekanicalCreate;
 import mekanism.common.lib.multiblock.MultiblockManager;
 import mekanism.common.tile.prefab.TileEntityMultiblock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 
+/** Common external node for the fixed Mekanical Factory multiblock. */
 public class MekanicalFactoryBlockEntity extends TileEntityMultiblock<MekanicalFactoryMultiblockData> {
-   private final RecipeRoundRobinState roundRobinState = new RecipeRoundRobinState();
+    private final RecipeRoundRobinState roundRobinState = new RecipeRoundRobinState();
 
-   protected MekanicalFactoryBlockEntity(Holder<Block> var1, BlockPos var2, BlockState var3) {
-      super(var1, var2, var3);
-   }
+    protected MekanicalFactoryBlockEntity(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
+        super(blockProvider, pos, state);
+    }
 
-   @NotNull
-   public MekanicalFactoryMultiblockData createMultiblock() {
-      return new MekanicalFactoryMultiblockData(this);
-   }
+    @NotNull
+    @Override
+    public MekanicalFactoryMultiblockData createMultiblock() {
+        return new MekanicalFactoryMultiblockData(this);
+    }
 
-   public MultiblockManager<MekanicalFactoryMultiblockData> getManager() {
-      return MekanicalCreate.MEKANICAL_FACTORY_MANAGER;
-   }
+    @Override
+    public MultiblockManager<MekanicalFactoryMultiblockData> getManager() {
+        return MekanicalCreate.MEKANICAL_FACTORY_MANAGER;
+    }
 
-   public boolean canBeMaster() {
-      return false;
-   }
+    @Override
+    public boolean canBeMaster() {
+        return false;
+    }
 
-   RecipeRoundRobinState getRecipeRoundRobinState() {
-      return this.roundRobinState;
-   }
+    RecipeRoundRobinState getRecipeRoundRobinState() {
+        return roundRobinState;
+    }
 
-   void roundRobinChanged() {
-      this.markForSave();
-   }
+    void roundRobinChanged() {
+        markForSave();
+    }
 
-   public void saveAdditional(CompoundTag var1, Provider var2) {
-      super.saveAdditional(var1, var2);
-      RecipeRoundRobinNbt.write(var1, this.roundRobinState);
-   }
+    @Override
+    public void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
+        super.saveAdditional(tag, provider);
+        RecipeRoundRobinNbt.write(tag, roundRobinState);
+    }
 
-   public void loadAdditional(CompoundTag var1, Provider var2) {
-      super.loadAdditional(var1, var2);
-      RecipeRoundRobinNbt.read(var1, this.roundRobinState);
-   }
+    @Override
+    public void loadAdditional(CompoundTag tag, HolderLookup.Provider provider) {
+        super.loadAdditional(tag, provider);
+        RecipeRoundRobinNbt.read(tag, roundRobinState);
+    }
 }

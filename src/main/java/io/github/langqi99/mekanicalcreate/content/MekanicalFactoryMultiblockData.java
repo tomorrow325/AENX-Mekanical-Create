@@ -1,18 +1,17 @@
-package io.github.langqi99.aenx_mekanical_create.content;
+package io.github.langqi99.mekanicalcreate.content;
 
-import io.github.langqi99.aenx_mekanical_create.MekanicalConfig;
-import io.github.langqi99.aenx_mekanical_create.registry.ModBlocks;
+import io.github.langqi99.mekanicalcreate.content.SimulationRecipeResolver.ExecutionPlan;
+import io.github.langqi99.mekanicalcreate.registry.ModBlocks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntSupplier;
-import java.util.stream.Collectors;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
 import mekanism.api.energy.IEnergyContainer;
 import mekanism.api.fluid.IExtendedFluidTank;
-import mekanism.api.functions.ConstantPredicates;
 import mekanism.api.inventory.IInventorySlot;
+import mekanism.api.functions.ConstantPredicates;
 import mekanism.common.capabilities.energy.BasicEnergyContainer;
 import mekanism.common.capabilities.fluid.BasicFluidTank;
 import mekanism.common.inventory.container.slot.ContainerSlotType;
@@ -22,760 +21,802 @@ import mekanism.common.inventory.container.sync.dynamic.ContainerSync;
 import mekanism.common.inventory.slot.BasicInventorySlot;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.InputInventorySlot;
-import mekanism.common.lib.math.voxel.VoxelCuboid;
 import mekanism.common.lib.multiblock.MultiblockData;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.BlockPos.MutableBlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
+/** Shared processing inventory for a formed variable-size fluid factory. */
 public final class MekanicalFactoryMultiblockData extends MultiblockData {
-   public static final int INPUT_COUNT = 16;
-   public static final int OUTPUT_COUNT = 4;
-   public static final int MAX_FLUID_CORES = 2;
-   public static final int MAX_FLUID_TANK_COUNT = 3;
-   public static final int MAX_CATALYST_CORES = 3;
-   public static final int BASE_CATALYST_SLOT_COUNT = 2;
-   public static final int CATALYST_SLOTS_PER_CORE = 2;
-   public static final int MAX_CATALYST_SLOT_COUNT = 8;
-   public static final int BASE_FLUID_TANK_CAPACITY = 10000;
-   public static final int FLUID_CAPACITY_PER_CORE = 5000;
-   public static final long BASE_ENERGY_CAPACITY = 100000L;
-   public static final long ENERGY_CAPACITY_PER_CORE = 100000L;
-   public static final long BASE_ENERGY_PER_TICK = 100L;
-   private static final int DEFAULT_DURATION = 100;
-   private static final int MAX_OVERFLOW_OPERATIONS_PER_TICK = 1024;
-   private static final int HIDDEN_CONTAINER_SLOT_COORDINATE = -10000;
-   private final BasicEnergyContainer energyContainer;
-   private final EnergyInventorySlot energySlot;
-   private final List<BasicInventorySlot> catalystSlots = new ArrayList<>(8);
-   private final MultiTankFluidInventorySlot fluidContainerSlot;
-   private final BasicInventorySlot fluidContainerOutputSlot;
-   private final List<InputInventorySlot> inputSlots = new ArrayList<>(16);
-   private final List<BasicInventorySlot> outputSlots = new ArrayList<>(4);
-   private final List<IExtendedFluidTank> inputFluidTanks = new ArrayList<>(3);
-   private final List<IExtendedFluidTank> outputFluidTanks = new ArrayList<>(3);
-   @ContainerSync(
-      getter = "getEnergy"
-   )
-   private long clientEnergy;
-   @ContainerSync(
-      getter = "getEnergyCapacity"
-   )
-   private long clientEnergyCapacity = 100000L;
-   @ContainerSync(
-      getter = "getEnergyPerTick"
-   )
-   private long clientEnergyPerTick = 100L;
-   @ContainerSync
-   private final BasicFluidTank inputFluidTank0;
-   @ContainerSync
-   private final BasicFluidTank inputFluidTank1;
-   @ContainerSync
-   private final BasicFluidTank inputFluidTank2;
-   @ContainerSync
-   private final BasicFluidTank outputFluidTank0;
-   @ContainerSync
-   private final BasicFluidTank outputFluidTank1;
-   @ContainerSync
-   private final BasicFluidTank outputFluidTank2;
-   @ContainerSync
-   private int progress;
-   @ContainerSync
-   private int duration = 100;
-   @ContainerSync
-   private boolean active;
-   @ContainerSync
-   private boolean energyStarved;
-   @ContainerSync
-   private boolean parallelProgressPulse;
-   @ContainerSync
-   private int speedCoreCount;
-   private boolean stressSatisfied = true;
-   @ContainerSync
-   private int energyCoreCount;
-   @ContainerSync
-   private int fluidCoreCount;
-   @ContainerSync
-   private int catalystCoreCount;
-   private boolean planDirty = true;
-   private long observedRecipeEpoch = SimulationRecipeResolver.cacheEpoch();
-   private final RecipeLookupThrottle lookupThrottle = new RecipeLookupThrottle();
-   private final RecipeRoundRobinState fallbackRoundRobinState = new RecipeRoundRobinState();
-   private boolean repeatEligible;
-   private long workProgress;
-   @Nullable
-   private SimulationRecipeResolver.ExecutionPlan activePlan;
-   @Nullable
-   private SimulationRecipeResolver.ExecutionPlan fanCompletionPlan;
-   @Nullable
-   private SimulationRecipeResolver.ExecutionPlan repeatPlan;
+    public static final int INPUT_COUNT = 16;
+    public static final int OUTPUT_COUNT = 4;
+    public static final int MAX_FLUID_CORES = 2;
+    public static final int MAX_FLUID_TANK_COUNT = 3;
+    public static final int MAX_CATALYST_CORES = 3;
+    public static final int BASE_CATALYST_SLOT_COUNT = 2;
+    public static final int CATALYST_SLOTS_PER_CORE = 2;
+    public static final int MAX_CATALYST_SLOT_COUNT = 8;
+    public static final int BASE_FLUID_TANK_CAPACITY = 10 * FluidType.BUCKET_VOLUME;
+    public static final int FLUID_CAPACITY_PER_CORE = 5 * FluidType.BUCKET_VOLUME;
+    public static final long BASE_ENERGY_CAPACITY = 100_000L;
+    public static final long ENERGY_CAPACITY_PER_CORE = 100_000L;
+    public static final long BASE_ENERGY_PER_TICK = 100L;
+    private static final int DEFAULT_DURATION = 100;
+    // Far above the 126 operations/tick possible in a valid 7x7x7 structure;
+    // protects the server loop if a third party injects a corrupt core count.
+    private static final int MAX_OVERFLOW_OPERATIONS_PER_TICK = 1_024;
+    private static final int HIDDEN_CONTAINER_SLOT_COORDINATE = -10_000;
 
-   public MekanicalFactoryMultiblockData(MekanicalFactoryBlockEntity var1) {
-      super(var1);
-      IContentsListener var2 = () -> {
-         this.markDirty();
-         this.lookupThrottle.clear();
-         this.invalidatePlan();
-      };
-      IContentsListener var3 = () -> {
-         this.markDirty();
-         this.onInputsChanged();
-      };
-      this.energyContainers.add(this.energyContainer = new MekanicalFactoryMultiblockData.FactoryEnergyContainer());
-      this.inputFluidTanks.add(this.inputFluidTank0 = new MekanicalFactoryMultiblockData.FactoryFluidTank(false, var3));
-      this.inputFluidTanks.add(this.inputFluidTank1 = new MekanicalFactoryMultiblockData.FactoryFluidTank(false, var3));
-      this.inputFluidTanks.add(this.inputFluidTank2 = new MekanicalFactoryMultiblockData.FactoryFluidTank(false, var3));
-      this.outputFluidTanks.add(this.outputFluidTank0 = new MekanicalFactoryMultiblockData.FactoryFluidTank(true, this));
-      this.outputFluidTanks.add(this.outputFluidTank1 = new MekanicalFactoryMultiblockData.FactoryFluidTank(true, this));
-      this.outputFluidTanks.add(this.outputFluidTank2 = new MekanicalFactoryMultiblockData.FactoryFluidTank(true, this));
-      this.fluidTanks.add(this.inputFluidTanks.get(0));
-      this.fluidTanks.add(this.inputFluidTanks.get(1));
-      this.fluidTanks.add(this.outputFluidTanks.get(0));
-      this.fluidTanks.add(this.outputFluidTanks.get(1));
-      this.fluidTanks.add(this.inputFluidTanks.get(2));
-      this.fluidTanks.add(this.outputFluidTanks.get(2));
+    private final BasicEnergyContainer energyContainer;
+    private final EnergyInventorySlot energySlot;
+    private final List<BasicInventorySlot> catalystSlots = new ArrayList<>(MAX_CATALYST_SLOT_COUNT);
+    private final MultiTankFluidInventorySlot fluidContainerSlot;
+    private final BasicInventorySlot fluidContainerOutputSlot;
+    private final List<InputInventorySlot> inputSlots = new ArrayList<>(INPUT_COUNT);
+    private final List<BasicInventorySlot> outputSlots = new ArrayList<>(OUTPUT_COUNT);
+    private final List<IExtendedFluidTank> inputFluidTanks = new ArrayList<>(MAX_FLUID_TANK_COUNT);
+    private final List<IExtendedFluidTank> outputFluidTanks = new ArrayList<>(MAX_FLUID_TANK_COUNT);
 
-      for (final int var4 = 0; var4 < 8; var4++) {
-         BasicInventorySlot var6 = new BasicInventorySlot(
-            1,
-            ConstantPredicates.alwaysTrueBi(),
-            (var2x, var3x) -> var4 < this.getCatalystSlotCount(),
-            ConstantPredicates.alwaysTrue(),
-            var2,
-            MekanicalFactoryGuiLayout.catalystX(var4),
-            MekanicalFactoryGuiLayout.catalystY(var4)
-         ) {
-            public InventoryContainerSlot createContainerSlot() {
-               boolean var1 = var4 < MekanicalFactoryMultiblockData.this.getCatalystSlotCount() || !this.getStack().isEmpty();
-               int var2 = var1 ? MekanicalFactoryGuiLayout.catalystX(var4) : -10000;
-               int var3 = var1 ? MekanicalFactoryGuiLayout.catalystY(var4) : -10000;
-               return new InventoryContainerSlot(this, var2, var3, ContainerSlotType.NORMAL, null, null, this::setStackUnchecked) {
-                  public boolean isActive() {
-                     return var4 < MekanicalFactoryMultiblockData.this.getCatalystSlotCount() || this.hasItem();
-                  }
-               };
+    @ContainerSync(getter = "getEnergy")
+    private long clientEnergy;
+    @ContainerSync(getter = "getEnergyCapacity")
+    private long clientEnergyCapacity = BASE_ENERGY_CAPACITY;
+    @ContainerSync(getter = "getEnergyPerTick")
+    private long clientEnergyPerTick = BASE_ENERGY_PER_TICK;
+    @ContainerSync
+    private final BasicFluidTank inputFluidTank0;
+    @ContainerSync
+    private final BasicFluidTank inputFluidTank1;
+    @ContainerSync
+    private final BasicFluidTank inputFluidTank2;
+    @ContainerSync
+    private final BasicFluidTank outputFluidTank0;
+    @ContainerSync
+    private final BasicFluidTank outputFluidTank1;
+    @ContainerSync
+    private final BasicFluidTank outputFluidTank2;
+
+    @ContainerSync
+    private int progress;
+    @ContainerSync
+    private int duration = DEFAULT_DURATION;
+    @ContainerSync
+    private boolean active;
+    @ContainerSync
+    private boolean energyStarved;
+    @ContainerSync
+    private boolean parallelProgressPulse;
+    @ContainerSync
+    private int speedCoreCount;
+    @Nullable
+    private BlockPos controllerPos;
+    @ContainerSync
+    private int energyCoreCount;
+    @ContainerSync
+    private int fluidCoreCount;
+    @ContainerSync
+    private int catalystCoreCount;
+
+    private boolean planDirty = true;
+    private long observedRecipeEpoch = SimulationRecipeResolver.cacheEpoch();
+    private final RecipeLookupThrottle lookupThrottle = new RecipeLookupThrottle();
+    private final RecipeRoundRobinState fallbackRoundRobinState = new RecipeRoundRobinState();
+    private boolean repeatEligible;
+    // Fixed-point work already paid for on the currently selected operation.
+    // Unlike a rounded integer duration, this preserves speed between ticks.
+    private long workProgress;
+    @Nullable
+    private ExecutionPlan activePlan;
+    @Nullable
+    private ExecutionPlan fanCompletionPlan;
+    @Nullable
+    private ExecutionPlan repeatPlan;
+
+    public MekanicalFactoryMultiblockData(MekanicalFactoryBlockEntity tile) {
+        super(tile);
+
+        IContentsListener configurationListener = () -> {
+            markDirty();
+            lookupThrottle.clear();
+            invalidatePlan();
+        };
+        IContentsListener inputListener = () -> {
+            markDirty();
+            onInputsChanged();
+        };
+
+        energyContainers.add(energyContainer = new FactoryEnergyContainer());
+        inputFluidTanks.add(inputFluidTank0 = new FactoryFluidTank(false, inputListener));
+        inputFluidTanks.add(inputFluidTank1 = new FactoryFluidTank(false, inputListener));
+        inputFluidTanks.add(inputFluidTank2 = new FactoryFluidTank(false, inputListener));
+        outputFluidTanks.add(outputFluidTank0 = new FactoryFluidTank(true, this));
+        outputFluidTanks.add(outputFluidTank1 = new FactoryFluidTank(true, this));
+        outputFluidTanks.add(outputFluidTank2 = new FactoryFluidTank(true, this));
+        // Keep the first four cache indices compatible with the earlier two-tank
+        // factory layout: input 0, input 1, output 0, output 1. The newly added
+        // third input/output channels are appended afterwards.
+        fluidTanks.add(inputFluidTanks.get(0));
+        fluidTanks.add(inputFluidTanks.get(1));
+        fluidTanks.add(outputFluidTanks.get(0));
+        fluidTanks.add(outputFluidTanks.get(1));
+        fluidTanks.add(inputFluidTanks.get(2));
+        fluidTanks.add(outputFluidTanks.get(2));
+
+        for (int catalyst = 0; catalyst < MAX_CATALYST_SLOT_COUNT; catalyst++) {
+            int catalystIndex = catalyst;
+            BasicInventorySlot slot = new BasicInventorySlot(1,
+                    ConstantPredicates.alwaysTrueBi(),
+                    (stack, automation) -> catalystIndex < getCatalystSlotCount(),
+                    ConstantPredicates.alwaysTrue(), configurationListener,
+                    MekanicalFactoryGuiLayout.catalystX(catalyst),
+                    MekanicalFactoryGuiLayout.catalystY(catalyst)) {
+                @Override
+                public InventoryContainerSlot createContainerSlot() {
+                    // GuiMekanism draws a background for every container slot,
+                    // even when Slot#isActive returns false. Keep locked catalyst
+                    // slots outside the GUI so only unlocked slots are rendered.
+                    boolean visible = catalystIndex < getCatalystSlotCount()
+                            || !getStack().isEmpty();
+                    int slotX = visible
+                            ? MekanicalFactoryGuiLayout.catalystX(catalystIndex)
+                            : HIDDEN_CONTAINER_SLOT_COORDINATE;
+                    int slotY = visible
+                            ? MekanicalFactoryGuiLayout.catalystY(catalystIndex)
+                            : HIDDEN_CONTAINER_SLOT_COORDINATE;
+                    return new InventoryContainerSlot(this,
+                            slotX, slotY,
+                            ContainerSlotType.NORMAL, null, null,
+                            this::setStackUnchecked) {
+                        @Override
+                        public boolean isActive() {
+                            return catalystIndex < getCatalystSlotCount() || hasItem();
+                        }
+                    };
+                }
+            };
+            catalystSlots.add(slot);
+            // Preserve the two legacy module/condition cache indices.
+            if (catalyst < BASE_CATALYST_SLOT_COUNT) {
+                inventorySlots.add(slot);
             }
-         };
-         this.catalystSlots.add(var6);
-         if (var4 < 2) {
-            this.inventorySlots.add(var6);
-         }
-      }
+        }
+        for (int input = 0; input < INPUT_COUNT; input++) {
+            int inputIndex = input;
+            InputInventorySlot slot = new DynamicInputInventorySlot(inputListener,
+                    () -> MekanicalFactoryGuiLayout.inputX(
+                            getCatalystSlotCount(), inputIndex),
+                    () -> MekanicalFactoryGuiLayout.inputY(inputIndex));
+            inputSlots.add(slot);
+            inventorySlots.add(slot);
+        }
+        for (int output = 0; output < OUTPUT_COUNT; output++) {
+            int outputIndex = output;
+            BasicInventorySlot slot = new DynamicOutputInventorySlot(this,
+                    () -> MekanicalFactoryGuiLayout.outputSlotX(
+                            getFluidTankCount(), getCatalystSlotCount(), outputIndex),
+                    () -> MekanicalFactoryGuiLayout.outputSlotY(outputIndex));
+            outputSlots.add(slot);
+            inventorySlots.add(slot);
+        }
+        inventorySlots.add(fluidContainerSlot = new MultiTankFluidInventorySlot(
+                inputFluidTanks, outputFluidTanks, this::getFluidTankCount,
+                this,
+                () -> MekanicalFactoryGuiLayout.inputFluidContainerX(
+                        getFluidTankCount(), getCatalystSlotCount()),
+                () -> MekanicalFactoryGuiLayout.FLUID_CONTAINER_Y));
+        fluidContainerSlot.setSlotOverlay(SlotOverlay.PLUS);
+        inventorySlots.add(fluidContainerOutputSlot = new DynamicOutputInventorySlot(this,
+                () -> MekanicalFactoryGuiLayout.outputFluidContainerX(
+                        getFluidTankCount(), getCatalystSlotCount()),
+                () -> MekanicalFactoryGuiLayout.FLUID_CONTAINER_Y));
+        fluidContainerOutputSlot.setSlotOverlay(SlotOverlay.MINUS);
+        inventorySlots.add(energySlot = EnergyInventorySlot.fillOrConvert(
+                energyContainer, tile::getLevel, this,
+                MekanicalFactoryGuiLayout.ENERGY_SLOT_X,
+                MekanicalFactoryGuiLayout.ENERGY_SLOT_Y));
+        // Additional catalyst slots are appended so existing worlds retain all
+        // historical inventory cache indices for inputs, outputs and containers.
+        for (int catalyst = BASE_CATALYST_SLOT_COUNT;
+             catalyst < MAX_CATALYST_SLOT_COUNT; catalyst++) {
+            inventorySlots.add(catalystSlots.get(catalyst));
+        }
+    }
 
-      for (int var7 = 0; var7 < 16; var7++) {
-         int var5 = var7;
-         MekanicalFactoryMultiblockData.DynamicInputInventorySlot var11 = new MekanicalFactoryMultiblockData.DynamicInputInventorySlot(
-            var3, () -> MekanicalFactoryGuiLayout.inputX(this.getCatalystSlotCount(), var5), () -> MekanicalFactoryGuiLayout.inputY(var5)
-         );
-         this.inputSlots.add(var11);
-         this.inventorySlots.add(var11);
-      }
+    @Override
+    public boolean tick(Level level) {
+        boolean needsPacket = super.tick(level);
+        energySlot.fillContainerOrConvert();
+        fluidContainerSlot.handleContainer(fluidContainerOutputSlot);
 
-      for (int var8 = 0; var8 < 4; var8++) {
-         int var10 = var8;
-         MekanicalFactoryMultiblockData.DynamicOutputInventorySlot var12 = new MekanicalFactoryMultiblockData.DynamicOutputInventorySlot(
-            this,
-            () -> MekanicalFactoryGuiLayout.outputSlotX(this.getFluidTankCount(), this.getCatalystSlotCount(), var10),
-            () -> MekanicalFactoryGuiLayout.outputSlotY(var10)
-         );
-         this.outputSlots.add(var12);
-         this.inventorySlots.add(var12);
-      }
+        MachineShaft shaft = controllerShaft(level);
+        if (shaft != null) {
+            shaft.charge(energyContainer);
+        }
+        if (!prepareWork(level)) {
+            return setIdle(needsPacket);
+        }
+        return tickWorkBudgetPlan(level, needsPacket);
+    }
 
-      this.inventorySlots
-         .add(
-            this.fluidContainerSlot = new MultiTankFluidInventorySlot(
-               this.inputFluidTanks,
-               this.outputFluidTanks,
-               this::getFluidTankCount,
-               this,
-               () -> MekanicalFactoryGuiLayout.inputFluidContainerX(this.getFluidTankCount(), this.getCatalystSlotCount()),
-               () -> 84
-            )
-         );
-      this.fluidContainerSlot.setSlotOverlay(SlotOverlay.PLUS);
-      this.inventorySlots
-         .add(
-            this.fluidContainerOutputSlot = new MekanicalFactoryMultiblockData.DynamicOutputInventorySlot(
-               this, () -> MekanicalFactoryGuiLayout.outputFluidContainerX(this.getFluidTankCount(), this.getCatalystSlotCount()), () -> 84
-            )
-         );
-      this.fluidContainerOutputSlot.setSlotOverlay(SlotOverlay.MINUS);
-      this.inventorySlots.add(this.energySlot = EnergyInventorySlot.fillOrConvert(this.energyContainer, var1::getLevel, this, 6, 84));
+    private boolean prepareWork(Level level) {
+        long recipeEpoch = SimulationRecipeResolver.cacheEpoch();
+        if (observedRecipeEpoch != recipeEpoch) {
+            observedRecipeEpoch = recipeEpoch;
+            lookupThrottle.clear();
+            lookupThrottle.deferUntil(level.getGameTime()
+                    + Math.floorMod(getMinPos().hashCode(), 5));
+            invalidatePlan();
+        }
 
-      for (int var9 = 2; var9 < 8; var9++) {
-         this.inventorySlots.add((IInventorySlot)this.catalystSlots.get(var9));
-      }
-   }
-
-   public boolean tick(Level var1) {
-      boolean var2 = super.tick(var1);
-      this.energySlot.fillContainerOrConvert();
-      this.fluidContainerSlot.handleContainer(this.fluidContainerOutputSlot);
-      long var3 = SimulationRecipeResolver.cacheEpoch();
-      if (this.observedRecipeEpoch != var3) {
-         this.observedRecipeEpoch = var3;
-         this.lookupThrottle.clear();
-         this.lookupThrottle.deferUntil(var1.getGameTime() + (long)Math.floorMod(this.getMinPos().hashCode(), 5));
-         this.invalidatePlan();
-      }
-
-      if (this.activePlan != null && this.planDirty) {
-         SimulationRecipeResolver.ExecutionPlan var5 = this.fanCompletionPlan != null ? this.fanCompletionPlan : this.activePlan;
-         if (!var5.stillValid(this.inputSlots, this.activeInputFluidTanks())) {
-            this.invalidatePlan();
-         } else {
-            this.planDirty = false;
-         }
-      }
-
-      if (this.activePlan == null) {
-         if (!this.planDirty) {
-            return this.setIdle(var2);
-         }
-
-         if (this.lookupThrottle.shouldWait(var1.getGameTime())) {
-            if (this.lookupThrottle.isExplicitWait(var1.getGameTime())) {
-               SimulationRecipeResolver.recordReloadDeferral();
+        if (activePlan != null && planDirty) {
+            ExecutionPlan validationPlan = fanCompletionPlan != null
+                    ? fanCompletionPlan : activePlan;
+            if (!validationPlan.stillValid(inputSlots, activeInputFluidTanks())) {
+                invalidatePlan();
             } else {
-               SimulationRecipeResolver.recordDebounceDeferral();
+                planDirty = false;
+            }
+        }
+        if (activePlan == null) {
+            if (!planDirty) {
+                return false;
+            }
+            if (lookupThrottle.shouldWait(level.getGameTime())) {
+                if (lookupThrottle.isExplicitWait(level.getGameTime())) {
+                    SimulationRecipeResolver.recordReloadDeferral();
+                } else {
+                    SimulationRecipeResolver.recordDebounceDeferral();
+                }
+                return false;
+            }
+            if (repeatEligible && repeatPlan != null) {
+                activePlan = repeatPlan.repeat(level, inputSlots, activeInputFluidTanks())
+                        .orElse(null);
+            }
+            repeatEligible = false;
+            repeatPlan = null;
+            if (activePlan == null) {
+                activePlan = SimulationRecipeResolver.resolve(level, activeCatalystSlots(),
+                        inputSlots, activeInputFluidTanks(), true,
+                        roundRobinState()).orElse(null);
+            }
+            planDirty = false;
+            lookupThrottle.resolved();
+            if (activePlan == null) {
+                return false;
+            }
+            fanCompletionPlan = null;
+            progress = 0;
+            duration = Math.max(1, activePlan.duration());
+        }
+        return true;
+    }
+
+    /**
+     * Use the same exact work budget both before and after the one-tick
+     * boundary. A cycle may finish halfway through a tick and spend the
+     * remaining work on the next recipe, without rounding away speed or
+     * banking blocked work for a later burst.
+     */
+    private boolean tickWorkBudgetPlan(Level level, boolean needsPacket) {
+        long availableWork = FactorySpeedSchedule.workPerTick(speedCoreCount);
+        long accumulatedWork = workProgress;
+        workProgress = 0;
+
+        boolean completedAny = false;
+        boolean didWork = false;
+        boolean starved = false;
+        int operations = 0;
+        while (operations < MAX_OVERFLOW_OPERATIONS_PER_TICK) {
+            ExecutionPlan timingPlan = activePlan;
+            if (timingPlan == null) {
+                break;
+            }
+            long operationWork = FactorySpeedSchedule.workPerOperation(timingPlan.duration());
+            long wantedWork = FactorySpeedSchedule.workToAdvance(
+                    operationWork, accumulatedWork, availableWork);
+            if (wantedWork == 0) {
+                workProgress = accumulatedWork;
+                break;
+            }
+            long baseEnergy = Math.max(1, timingPlan.energyPerTick());
+            long affordableWork = Math.min(wantedWork,
+                    (energyContainer.getEnergy() / baseEnergy) * 4L);
+            if (affordableWork == 0) {
+                starved = true;
+                workProgress = accumulatedWork;
+                break;
+            }
+            boolean finishing = accumulatedWork + affordableWork >= operationWork;
+            ExecutionPlan plan = fanCompletionPlan != null
+                    ? fanCompletionPlan : timingPlan;
+            if (FanProcessingPolicy.shouldSnapshotAtCompletion(
+                    timingPlan.isFanProcessing(), finishing,
+                    fanCompletionPlan != null)) {
+                plan = SimulationRecipeResolver.resolveFanCompletion(
+                        level, activeCatalystSlots(), inputSlots, outputContents(), true,
+                        roundRobinState()).orElse(null);
+                if (plan == null) {
+                    invalidatePlan();
+                    break;
+                }
+                fanCompletionPlan = plan;
+            }
+            if (!plan.stillValid(inputSlots, activeInputFluidTanks())) {
+                invalidatePlan();
+                break;
+            }
+            if (!canFit(plan.itemResults(), plan.fluidResults())) {
+                // A blocked fan batch retries from the beginning; ordinary
+                // recipes retain paid partial progress, but not unused speed.
+                workProgress = timingPlan.isFanProcessing() ? 0 : accumulatedWork;
+                progress = (int) (workProgress / 4L);
+                break;
             }
 
-            return this.setIdle(var2);
-         }
-
-         if (this.repeatEligible && this.repeatPlan != null) {
-            this.activePlan = this.repeatPlan.repeat(var1, this.inputSlots, this.activeInputFluidTanks()).orElse(null);
-         }
-
-         this.repeatEligible = false;
-         this.repeatPlan = null;
-         if (this.activePlan == null) {
-            this.activePlan = SimulationRecipeResolver.resolve(
-                  var1, this.activeCatalystSlots(), this.inputSlots, this.activeInputFluidTanks(), true, this.roundRobinState()
-               )
-               .orElse(null);
-         }
-
-         this.planDirty = false;
-         this.lookupThrottle.resolved();
-         if (this.activePlan == null) {
-            return this.setIdle(var2);
-         }
-
-         this.fanCompletionPlan = null;
-         this.progress = 0;
-         this.duration = Math.max(1, this.activePlan.duration());
-      }
-
-      return this.tickWorkBudgetPlan(var1, var2);
-   }
-
-   private boolean tickWorkBudgetPlan(Level var1, boolean var2) {
-      long var3 = FactorySpeedSchedule.workPerTick(this.speedCoreCount);
-      long var5 = this.workProgress;
-      this.workProgress = 0L;
-      boolean var7 = false;
-      boolean var8 = false;
-      boolean var9 = false;
-      int var10 = 0;
-
-      while (var10 < 1024) {
-         SimulationRecipeResolver.ExecutionPlan var11 = this.activePlan;
-         if (var11 == null) {
-            break;
-         }
-
-         long var12 = FactorySpeedSchedule.workPerOperation(var11.duration());
-         long var14 = FactorySpeedSchedule.workToAdvance(var12, var5, var3);
-         if (var14 == 0L) {
-            this.workProgress = var5;
-            break;
-         }
-
-         long var16 = Math.max(1L, var11.energyPerTick());
-         long var18 = Math.min(var14, this.energyContainer.getEnergy() / var16 * 4L);
-         if (var18 == 0L) {
-            var9 = true;
-            this.workProgress = var5;
-            break;
-         }
-
-         boolean var20 = var5 + var18 >= var12;
-         SimulationRecipeResolver.ExecutionPlan var21 = this.fanCompletionPlan != null ? this.fanCompletionPlan : var11;
-         if (FanProcessingPolicy.shouldSnapshotAtCompletion(var11.isFanProcessing(), var20, this.fanCompletionPlan != null)) {
-            var21 = SimulationRecipeResolver.resolveFanCompletion(
-                  var1, this.activeCatalystSlots(), this.inputSlots, this.outputContents(), true, this.roundRobinState()
-               )
-               .orElse(null);
-            if (var21 == null) {
-               this.invalidatePlan();
-               break;
+            long energyCost = FactorySpeedSchedule.operationEnergy(
+                    baseEnergy, affordableWork / 4L);
+            energyContainer.extract(energyCost, Action.EXECUTE,
+                    AutomationType.INTERNAL);
+            didWork = true;
+            availableWork -= affordableWork;
+            accumulatedWork += affordableWork;
+            if (!finishing) {
+                workProgress = accumulatedWork;
+                progress = (int) (accumulatedWork / 4L);
+                starved = affordableWork < wantedWork;
+                break;
             }
 
-            this.fanCompletionPlan = var21;
-         }
+            plan.consume(inputSlots, activeInputFluidTanks());
+            insertResults(plan.itemResults());
+            insertFluidResults(plan.fluidResults());
+            advanceRoundRobin(plan);
+            completedAny = true;
+            operations++;
+            accumulatedWork = 0;
+            fanCompletionPlan = null;
 
-         if (!var21.stillValid(this.inputSlots, this.activeInputFluidTanks())) {
-            this.invalidatePlan();
-            break;
-         }
-
-         if (!this.canFit(var21.itemResults(), var21.fluidResults())) {
-            this.workProgress = var11.isFanProcessing() ? 0L : var5;
-            this.progress = (int)(this.workProgress / 4L);
-            break;
-         }
-
-         long var22 = FactorySpeedSchedule.operationEnergy(var16, var18 / 4L);
-         this.energyContainer.extract(var22, Action.EXECUTE, AutomationType.INTERNAL);
-         var8 = true;
-         var3 -= var18;
-         var5 += var18;
-         if (!var20) {
-            this.workProgress = var5;
-            this.progress = (int)(var5 / 4L);
-            var9 = var18 < var14;
-            break;
-         }
-
-         var21.consume(this.inputSlots, this.activeInputFluidTanks());
-         this.insertResults(var21.itemResults());
-         this.insertFluidResults(var21.fluidResults());
-         this.advanceRoundRobin(var21);
-         var7 = true;
-         var10++;
-         var5 = 0L;
-         this.fanCompletionPlan = null;
-         SimulationRecipeResolver.ExecutionPlan var24 = var21.repeat(var1, this.inputSlots, this.activeInputFluidTanks()).orElse(null);
-         if (var24 == null) {
-            var24 = SimulationRecipeResolver.resolve(
-                  var1, this.activeCatalystSlots(), this.inputSlots, this.activeInputFluidTanks(), true, this.roundRobinState()
-               )
-               .orElse(null);
-         }
-
-         this.activePlan = var24;
-         this.progress = 0;
-         this.planDirty = var24 == null;
-         this.repeatPlan = var24 == null ? var21 : null;
-         this.repeatEligible = var24 == null;
-         this.duration = var24 == null ? 100 : Math.max(1, var24.duration());
-         this.lookupThrottle.clear();
-         if (var24 != null) {
-            this.planDirty = false;
-         }
-
-         if (var24 == null) {
-            break;
-         }
-      }
-
-      if (var10 >= 1024 && this.activePlan != null) {
-         this.workProgress = var5;
-      }
-
-      if (var7) {
-         this.markDirty();
-         var2 = true;
-      }
-
-      if (this.parallelProgressPulse != var7) {
-         this.parallelProgressPulse = var7;
-         var2 = true;
-      }
-
-      if (this.active != var8 || this.energyStarved != var9) {
-         var2 = true;
-      }
-
-      this.active = var8;
-      this.energyStarved = var9;
-      return var2;
-   }
-
-   private boolean setIdle(boolean var1) {
-      if (this.progress == 0 && this.duration == 100 && !this.active && !this.energyStarved && !this.parallelProgressPulse) {
-         return var1;
-      } else {
-         this.progress = 0;
-         this.duration = 100;
-         this.active = false;
-         this.energyStarved = false;
-         this.parallelProgressPulse = false;
-         this.workProgress = 0L;
-         return true;
-      }
-   }
-
-   private void invalidatePlan() {
-      this.activePlan = null;
-      this.fanCompletionPlan = null;
-      this.repeatPlan = null;
-      this.repeatEligible = false;
-      this.planDirty = true;
-      this.progress = 0;
-      this.duration = 100;
-      this.parallelProgressPulse = false;
-      this.workProgress = 0L;
-   }
-
-   private void onInputsChanged() {
-      this.planDirty = true;
-      this.repeatPlan = null;
-      this.repeatEligible = false;
-      Level var1 = this.getLevel();
-      if (var1 != null) {
-         this.lookupThrottle.inputChanged(var1.getGameTime());
-      }
-   }
-
-   private void insertResults(List<ItemStack> var1) {
-      for (ItemStack var3 : var1) {
-         ItemStack var4 = StackedOutputInsertion.insert(
-            this.outputSlots,
-            var3.copy(),
-            ItemStack::isEmpty,
-            (var0, var1x) -> ItemStack.isSameItemSameComponents(var0.getStack(), var1x),
-            var0 -> var0.getStack().isEmpty(),
-            (var0, var1x) -> var0.insertItem(var1x, Action.EXECUTE, AutomationType.INTERNAL)
-         );
-         if (!var4.isEmpty()) {
-            throw new IllegalStateException("Output capacity changed after successful reservation");
-         }
-      }
-   }
-
-   private void insertFluidResults(List<FluidStack> var1) {
-      for (FluidStack var3 : var1) {
-         FluidStack var4 = var3.copy();
-
-         for (IExtendedFluidTank var6 : this.activeOutputFluidTanks()) {
-            var4 = var6.insert(var4, Action.EXECUTE, AutomationType.INTERNAL);
-            if (var4.isEmpty()) {
-               break;
+            ExecutionPlan nextPlan = plan.repeat(level, inputSlots,
+                    activeInputFluidTanks()).orElse(null);
+            if (nextPlan == null) {
+                nextPlan = SimulationRecipeResolver.resolve(level, activeCatalystSlots(),
+                        inputSlots, activeInputFluidTanks(), true,
+                        roundRobinState()).orElse(null);
             }
-         }
-      }
-   }
-
-   private boolean canFit(List<ItemStack> var1, List<FluidStack> var2) {
-      ItemStackHandler var3 = new ItemStackHandler(4);
-
-      for (int var4 = 0; var4 < 4; var4++) {
-         var3.setStackInSlot(var4, this.outputSlots.get(var4).getStack().copy());
-      }
-
-      for (ItemStack var5 : var1) {
-         if (!ItemHandlerHelper.insertItemStacked(var3, var5.copy(), false).isEmpty()) {
-            return false;
-         }
-      }
-
-      List var13 = this.activeOutputFluidTanks();
-      List var14 = var13.stream().map(var0 -> var0.getFluid().copy()).collect(Collectors.toCollection(ArrayList::new));
-
-      for (FluidStack var7 : var2) {
-         int var8 = var7.getAmount();
-
-         for (int var9 = 0; var9 < var14.size() && var8 > 0; var9++) {
-            FluidStack var10 = (FluidStack)var14.get(var9);
-            if (!var10.isEmpty() && FluidStack.isSameFluidSameComponents(var10, var7)) {
-               int var11 = Math.min(var8, ((IExtendedFluidTank)var13.get(var9)).getCapacity() - var10.getAmount());
-               var10.grow(var11);
-               var8 -= var11;
+            activePlan = nextPlan;
+            progress = 0;
+            planDirty = nextPlan == null;
+            repeatPlan = nextPlan == null ? plan : null;
+            repeatEligible = nextPlan == null;
+            duration = nextPlan == null
+                    ? DEFAULT_DURATION : Math.max(1, nextPlan.duration());
+            // Internal consumption notifies the input listener. The plan above
+            // was resolved from the resulting inventory, so it is already clean.
+            lookupThrottle.clear();
+            if (nextPlan != null) {
+                planDirty = false;
             }
-         }
-
-         for (int var15 = 0; var15 < var14.size() && var8 > 0; var15++) {
-            if (((FluidStack)var14.get(var15)).isEmpty()) {
-               int var16 = Math.min(var8, ((IExtendedFluidTank)var13.get(var15)).getCapacity());
-               var14.set(var15, var7.copyWithAmount(var16));
-               var8 -= var16;
+            if (nextPlan == null) {
+                break;
             }
-         }
+        }
 
-         if (var8 > 0) {
-            return false;
-         }
-      }
+        if (operations >= MAX_OVERFLOW_OPERATIONS_PER_TICK && activePlan != null) {
+            // The cap is a defensive guard, not stored extra production.
+            workProgress = accumulatedWork;
+        }
 
-      return true;
-   }
+        if (completedAny) {
+            markDirty();
+            needsPacket = true;
+        }
+        if (parallelProgressPulse != completedAny) {
+            parallelProgressPulse = completedAny;
+            needsPacket = true;
+        }
+        boolean nowActive = didWork;
+        if (active != nowActive || energyStarved != starved) {
+            needsPacket = true;
+        }
+        active = nowActive;
+        energyStarved = starved;
+        return needsPacket;
+    }
 
-   private List<ItemStack> outputContents() {
-      return this.outputSlots.stream().map(var0 -> var0.getStack().copy()).toList();
-   }
+    private boolean setIdle(boolean needsPacket) {
+        if (progress != 0 || duration != DEFAULT_DURATION || active || energyStarved
+                || parallelProgressPulse) {
+            progress = 0;
+            duration = DEFAULT_DURATION;
+            active = false;
+            energyStarved = false;
+            parallelProgressPulse = false;
+            workProgress = 0;
+            return true;
+        }
+        return needsPacket;
+    }
 
-   public IEnergyContainer getEnergyContainer() {
-      return this.energyContainer;
-   }
+    private void invalidatePlan() {
+        activePlan = null;
+        fanCompletionPlan = null;
+        repeatPlan = null;
+        repeatEligible = false;
+        planDirty = true;
+        progress = 0;
+        duration = DEFAULT_DURATION;
+        parallelProgressPulse = false;
+        workProgress = 0;
+    }
 
-   public long getEnergy() {
-      return this.isRemote() ? this.clientEnergy : this.energyContainer.getEnergy();
-   }
+    private void onInputsChanged() {
+        planDirty = true;
+        repeatPlan = null;
+        repeatEligible = false;
+        Level level = getLevel();
+        if (level != null) {
+            lookupThrottle.inputChanged(level.getGameTime());
+        }
+    }
 
-   public long getEnergyCapacity() {
-      return this.isRemote() ? this.clientEnergyCapacity : 100000L + (long)this.energyCoreCount * 100000L;
-   }
-
-   public long getEnergyPerTick() {
-      if (this.isRemote()) {
-         return this.clientEnergyPerTick;
-      } else {
-         long var1 = this.activePlan == null ? 100L : this.activePlan.energyPerTick();
-         return FactorySpeedSchedule.scaledEnergyPerTick(var1, this.getSpeedCoreCount());
-      }
-   }
-
-   public long requiredStressSu() {
-      if (!MekanicalConfig.stressRequirementEnabled()) {
-         return 0L;
-      } else {
-         VoxelCuboid var1 = this.getBounds();
-         if (var1 != null && this.isFormed()) {
-            int var2 = var1.length() * var1.width() * var1.height();
-            return StressDemand.withSpeedCores(StressDemand.fluidFactorySu(var2), this.getSpeedCoreCount());
-         } else {
-            return 0L;
-         }
-      }
-   }
-
-   public boolean isStressSatisfied() {
-      return !MekanicalConfig.stressRequirementEnabled() ? true : this.stressSatisfied;
-   }
-
-   public void setStressSatisfied(boolean var1) {
-      this.stressSatisfied = var1;
-   }
-
-   public List<InputInventorySlot> getInputSlots() {
-      return List.copyOf(this.inputSlots);
-   }
-
-   public List<IInventorySlot> getCatalystSlots() {
-      return new ArrayList<>(this.catalystSlots);
-   }
-
-   public List<IInventorySlot> getCatalystSlotsForPort() {
-      return new ArrayList<>(this.activeCatalystSlots());
-   }
-
-   public List<IInventorySlot> getInputSlotsForPort() {
-      return new ArrayList<>(this.inputSlots);
-   }
-
-   public List<IInventorySlot> getOutputSlotsForPort() {
-      return new ArrayList<>(this.outputSlots);
-   }
-
-   public List<IExtendedFluidTank> getInputFluidTanks() {
-      return List.copyOf(this.activeInputFluidTanks());
-   }
-
-   public List<IExtendedFluidTank> getAllInputFluidTanks() {
-      return List.copyOf(this.inputFluidTanks);
-   }
-
-   public List<IExtendedFluidTank> getOutputFluidTanks() {
-      return List.copyOf(this.activeOutputFluidTanks());
-   }
-
-   public List<IExtendedFluidTank> getAllOutputFluidTanks() {
-      return List.copyOf(this.outputFluidTanks);
-   }
-
-   public List<IExtendedFluidTank> getActiveFluidTanks() {
-      ArrayList var1 = new ArrayList(this.getFluidTankCount() * 2);
-      var1.addAll(this.activeInputFluidTanks());
-      var1.addAll(this.activeOutputFluidTanks());
-      return var1;
-   }
-
-   public int getFluidTankCount() {
-      return Math.min(3, 1 + this.getFluidCoreCount());
-   }
-
-   public int getFluidTankCapacity() {
-      return 10000 + this.getFluidCoreCount() * 5000;
-   }
-
-   public int getSpeedCoreCount() {
-      return this.getClientStructureCoreCount((Block)ModBlocks.MEKANICAL_FACTORY_SPEED_CORE.get(), this.speedCoreCount, Integer.MAX_VALUE);
-   }
-
-   public int getEnergyCoreCount() {
-      return this.getClientStructureCoreCount((Block)ModBlocks.MEKANICAL_FACTORY_ENERGY_CORE.get(), this.energyCoreCount, Integer.MAX_VALUE);
-   }
-
-   public int getFluidCoreCount() {
-      return this.getClientStructureCoreCount((Block)ModBlocks.MEKANICAL_FACTORY_FLUID_CORE.get(), this.fluidCoreCount, 2);
-   }
-
-   public int getCatalystCoreCount() {
-      return this.getClientStructureCoreCount((Block)ModBlocks.MEKANICAL_FACTORY_CATALYST_CORE.get(), this.catalystCoreCount, 3);
-   }
-
-   public int getCatalystSlotCount() {
-      return Math.min(8, 2 + this.getCatalystCoreCount() * 2);
-   }
-
-   private int getClientStructureCoreCount(Block var1, int var2, int var3) {
-      if (this.isRemote() && this.getLevel() != null && this.getBounds() != null) {
-         BlockPos var4 = this.getMinPos();
-         BlockPos var5 = this.getMaxPos();
-         MutableBlockPos var6 = new MutableBlockPos();
-         int var7 = 0;
-
-         for (int var8 = var4.getX() + 1; var8 < var5.getX(); var8++) {
-            for (int var9 = var4.getY() + 1; var9 < var5.getY(); var9++) {
-               for (int var10 = var4.getZ() + 1; var10 < var5.getZ(); var10++) {
-                  if (this.getLevel().getBlockState(var6.set(var8, var9, var10)).is(var1)) {
-                     if (++var7 >= var3) {
-                        return var3;
-                     }
-                  }
-               }
+    private void insertResults(List<ItemStack> results) {
+        for (ItemStack result : results) {
+            ItemStack remainder = StackedOutputInsertion.insert(
+                    outputSlots, result.copy(), ItemStack::isEmpty,
+                    (slot, stack) -> ItemStack.isSameItemSameComponents(
+                            slot.getStack(), stack),
+                    slot -> slot.getStack().isEmpty(),
+                    (slot, stack) -> slot.insertItem(
+                            stack, Action.EXECUTE, AutomationType.INTERNAL));
+            if (!remainder.isEmpty()) {
+                throw new IllegalStateException(
+                        "Output capacity changed after successful reservation");
             }
-         }
+        }
+    }
 
-         return var7;
-      } else {
-         return var2;
-      }
-   }
-
-   void setUpgradeCoreCounts(int var1, int var2, int var3, int var4) {
-      int var5 = Math.max(0, var1);
-      this.speedCoreCount = var5;
-      this.energyCoreCount = Math.max(0, var2);
-      this.fluidCoreCount = Math.min(2, Math.max(0, var3));
-      this.catalystCoreCount = Math.min(3, Math.max(0, var4));
-   }
-
-   public double getScaledProgress() {
-      return this.parallelProgressPulse ? 1.0 : (this.duration <= 0 ? 0.0 : (double)this.progress / (double)this.duration);
-   }
-
-   public boolean isActive() {
-      return this.active;
-   }
-
-   public boolean isEnergyStarved() {
-      return this.energyStarved;
-   }
-
-   private List<IExtendedFluidTank> activeInputFluidTanks() {
-      return this.inputFluidTanks.subList(0, this.getFluidTankCount());
-   }
-
-   private List<IExtendedFluidTank> activeOutputFluidTanks() {
-      return this.outputFluidTanks.subList(0, this.getFluidTankCount());
-   }
-
-   private List<BasicInventorySlot> activeCatalystSlots() {
-      return this.catalystSlots.subList(0, this.getCatalystSlotCount());
-   }
-
-   private RecipeRoundRobinState roundRobinState() {
-      MekanicalFactoryControllerBlockEntity var1 = this.roundRobinController();
-      return var1 == null ? this.fallbackRoundRobinState : var1.getRecipeRoundRobinState();
-   }
-
-   private void advanceRoundRobin(SimulationRecipeResolver.ExecutionPlan var1) {
-      MekanicalFactoryControllerBlockEntity var2 = this.roundRobinController();
-      RecipeRoundRobinState var3 = var2 == null ? this.fallbackRoundRobinState : var2.getRecipeRoundRobinState();
-      var1.advanceRoundRobin(var3);
-      if (var2 != null) {
-         var2.roundRobinChanged();
-      }
-   }
-
-   @Nullable
-   private MekanicalFactoryControllerBlockEntity roundRobinController() {
-      Level var1 = this.getLevel();
-      if (var1 != null) {
-         for (BlockPos var3 : this.locations) {
-            BlockEntity var5 = var1.getBlockEntity(var3);
-            if (var5 instanceof MekanicalFactoryControllerBlockEntity) {
-               return (MekanicalFactoryControllerBlockEntity)var5;
+    private void insertFluidResults(List<FluidStack> results) {
+        for (FluidStack result : results) {
+            FluidStack remainder = result.copy();
+            for (IExtendedFluidTank tank : activeOutputFluidTanks()) {
+                remainder = tank.insert(remainder, Action.EXECUTE, AutomationType.INTERNAL);
+                if (remainder.isEmpty()) {
+                    break;
+                }
             }
-         }
-      }
+        }
+    }
 
-      return null;
-   }
+    private boolean canFit(List<ItemStack> results, List<FluidStack> fluidResults) {
+        ItemStackHandler itemSimulation = new ItemStackHandler(OUTPUT_COUNT);
+        for (int slot = 0; slot < OUTPUT_COUNT; slot++) {
+            itemSimulation.setStackInSlot(slot, outputSlots.get(slot).getStack().copy());
+        }
+        for (ItemStack result : results) {
+            if (!ItemHandlerHelper.insertItemStacked(itemSimulation, result.copy(), false).isEmpty()) {
+                return false;
+            }
+        }
 
-   private static final class DynamicInputInventorySlot extends InputInventorySlot {
-      private final IntSupplier xSupplier;
-      private final IntSupplier ySupplier;
+        List<IExtendedFluidTank> activeOutputTanks = activeOutputFluidTanks();
+        List<FluidStack> fluidSimulation = activeOutputTanks.stream()
+                .map(tank -> tank.getFluid().copy())
+                .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+        for (FluidStack result : fluidResults) {
+            int remaining = result.getAmount();
+            for (int index = 0; index < fluidSimulation.size() && remaining > 0; index++) {
+                FluidStack stored = fluidSimulation.get(index);
+                if (!stored.isEmpty() && FluidStack.isSameFluidSameComponents(stored, result)) {
+                    int accepted = Math.min(remaining,
+                            activeOutputTanks.get(index).getCapacity() - stored.getAmount());
+                    stored.grow(accepted);
+                    remaining -= accepted;
+                }
+            }
+            for (int index = 0; index < fluidSimulation.size() && remaining > 0; index++) {
+                if (fluidSimulation.get(index).isEmpty()) {
+                    int accepted = Math.min(remaining, activeOutputTanks.get(index).getCapacity());
+                    fluidSimulation.set(index, result.copyWithAmount(accepted));
+                    remaining -= accepted;
+                }
+            }
+            if (remaining > 0) {
+                return false;
+            }
+        }
+        return true;
+    }
 
-      private DynamicInputInventorySlot(IContentsListener var1, IntSupplier var2, IntSupplier var3) {
-         super(ConstantPredicates.alwaysTrue(), ConstantPredicates.alwaysTrue(), var1, 0, 0);
-         this.xSupplier = var2;
-         this.ySupplier = var3;
-      }
+    private List<ItemStack> outputContents() {
+        return outputSlots.stream()
+                .map(slot -> slot.getStack().copy())
+                .toList();
+    }
 
-      public InventoryContainerSlot createContainerSlot() {
-         return new InventoryContainerSlot(
-            this, this.xSupplier.getAsInt(), this.ySupplier.getAsInt(), this.getSlotType(), this.getSlotOverlay(), null, this::setStackUnchecked
-         );
-      }
-   }
+    public IEnergyContainer getEnergyContainer() {
+        return energyContainer;
+    }
 
-   private static final class DynamicOutputInventorySlot extends BasicInventorySlot {
-      private final IntSupplier xSupplier;
-      private final IntSupplier ySupplier;
+    public long getEnergy() {
+        return isRemote() ? clientEnergy : energyContainer.getEnergy();
+    }
 
-      private DynamicOutputInventorySlot(IContentsListener var1, IntSupplier var2, IntSupplier var3) {
-         super(ConstantPredicates.alwaysTrueBi(), ConstantPredicates.internalOnly(), ConstantPredicates.alwaysTrue(), var1, 0, 0);
-         this.xSupplier = var2;
-         this.ySupplier = var3;
-         this.setSlotType(ContainerSlotType.OUTPUT);
-      }
+    public long getEnergyCapacity() {
+        return isRemote()
+                ? clientEnergyCapacity
+                : BASE_ENERGY_CAPACITY + energyCoreCount * ENERGY_CAPACITY_PER_CORE;
+    }
 
-      public InventoryContainerSlot createContainerSlot() {
-         return new InventoryContainerSlot(
-            this, this.xSupplier.getAsInt(), this.ySupplier.getAsInt(), this.getSlotType(), this.getSlotOverlay(), null, this::setStackUnchecked
-         );
-      }
-   }
+    public long getEnergyPerTick() {
+        if (isRemote()) {
+            return clientEnergyPerTick;
+        }
+        long base = activePlan == null
+                ? BASE_ENERGY_PER_TICK
+                : activePlan.energyPerTick();
+        return FactorySpeedSchedule.scaledEnergyPerTick(base, getSpeedCoreCount());
+    }
 
-   private final class FactoryEnergyContainer extends BasicEnergyContainer {
-      private FactoryEnergyContainer() {
-         super(Long.MAX_VALUE, BasicEnergyContainer.notExternal, ConstantPredicates.alwaysTrue(), MekanicalFactoryMultiblockData.this);
-      }
+    void setControllerPos(BlockPos controllerPos) {
+        this.controllerPos = controllerPos;
+    }
 
-      public long getEnergy() {
-         return MekanicalFactoryMultiblockData.this.isRemote() ? MekanicalFactoryMultiblockData.this.clientEnergy : super.getEnergy();
-      }
+    @Nullable
+    private MachineShaft controllerShaft(Level level) {
+        if (controllerPos != null && level.isLoaded(controllerPos)
+                && level.getBlockEntity(controllerPos) instanceof MekanicalFactoryControllerBlockEntity controller) {
+            return controller.shaft();
+        }
+        return null;
+    }
 
-      public long getMaxEnergy() {
-         return MekanicalFactoryMultiblockData.this.getEnergyCapacity();
-      }
-   }
+    public List<InputInventorySlot> getInputSlots() {
+        return List.copyOf(inputSlots);
+    }
 
-   private final class FactoryFluidTank extends BasicFluidTank {
-      private FactoryFluidTank(boolean nullx, IContentsListener nullxx) {
-         super(
-            Integer.MAX_VALUE,
-            (var1, var2) -> nullx || var2 != AutomationType.EXTERNAL,
-            (var1, var2) -> !nullx || var2 != AutomationType.EXTERNAL,
-            var0 -> true,
-            nullxx
-         );
-      }
+    public List<IInventorySlot> getCatalystSlots() {
+        return new ArrayList<>(catalystSlots);
+    }
 
-      public int getCapacity() {
-         return MekanicalFactoryMultiblockData.this.getFluidTankCapacity();
-      }
-   }
+    public List<IInventorySlot> getCatalystSlotsForPort() {
+        return new ArrayList<>(activeCatalystSlots());
+    }
+
+    public List<IInventorySlot> getInputSlotsForPort() {
+        return new ArrayList<>(inputSlots);
+    }
+
+    public List<IInventorySlot> getOutputSlotsForPort() {
+        return new ArrayList<>(outputSlots);
+    }
+
+    public List<IExtendedFluidTank> getInputFluidTanks() {
+        return List.copyOf(activeInputFluidTanks());
+    }
+
+    public List<IExtendedFluidTank> getAllInputFluidTanks() {
+        return List.copyOf(inputFluidTanks);
+    }
+
+    public List<IExtendedFluidTank> getOutputFluidTanks() {
+        return List.copyOf(activeOutputFluidTanks());
+    }
+
+    public List<IExtendedFluidTank> getAllOutputFluidTanks() {
+        return List.copyOf(outputFluidTanks);
+    }
+
+    public List<IExtendedFluidTank> getActiveFluidTanks() {
+        List<IExtendedFluidTank> tanks = new ArrayList<>(getFluidTankCount() * 2);
+        tanks.addAll(activeInputFluidTanks());
+        tanks.addAll(activeOutputFluidTanks());
+        return tanks;
+    }
+
+    public int getFluidTankCount() {
+        return Math.min(MAX_FLUID_TANK_COUNT, 1 + getFluidCoreCount());
+    }
+
+    public int getFluidTankCapacity() {
+        return BASE_FLUID_TANK_CAPACITY
+                + getFluidCoreCount() * FLUID_CAPACITY_PER_CORE;
+    }
+
+    public int getSpeedCoreCount() {
+        return getClientStructureCoreCount(ModBlocks.MEKANICAL_FACTORY_SPEED_CORE.get(),
+                speedCoreCount, Integer.MAX_VALUE);
+    }
+
+    public int getEnergyCoreCount() {
+        return getClientStructureCoreCount(ModBlocks.MEKANICAL_FACTORY_ENERGY_CORE.get(),
+                energyCoreCount, Integer.MAX_VALUE);
+    }
+
+    public int getFluidCoreCount() {
+        return getClientStructureCoreCount(ModBlocks.MEKANICAL_FACTORY_FLUID_CORE.get(),
+                fluidCoreCount, MAX_FLUID_CORES);
+    }
+
+    public int getCatalystCoreCount() {
+        return getClientStructureCoreCount(ModBlocks.MEKANICAL_FACTORY_CATALYST_CORE.get(),
+                catalystCoreCount, MAX_CATALYST_CORES);
+    }
+
+    public int getCatalystSlotCount() {
+        return Math.min(MAX_CATALYST_SLOT_COUNT,
+                BASE_CATALYST_SLOT_COUNT
+                        + getCatalystCoreCount() * CATALYST_SLOTS_PER_CORE);
+    }
+
+    /**
+     * Container data reaches the client one tick after the menu is created. For
+     * that first frame, derive upgrade counts from the loaded structure itself
+     * so a previously viewed factory cannot leak its layout into this one.
+     */
+    private int getClientStructureCoreCount(Block core, int fallback, int maximum) {
+        if (!isRemote() || getLevel() == null || getBounds() == null) {
+            return fallback;
+        }
+        BlockPos min = getMinPos();
+        BlockPos max = getMaxPos();
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        int count = 0;
+        for (int x = min.getX() + 1; x < max.getX(); x++) {
+            for (int y = min.getY() + 1; y < max.getY(); y++) {
+                for (int z = min.getZ() + 1; z < max.getZ(); z++) {
+                    if (getLevel().getBlockState(cursor.set(x, y, z)).is(core)
+                            && ++count >= maximum) {
+                        return maximum;
+                    }
+                }
+            }
+        }
+        return count;
+    }
+
+    void setUpgradeCoreCounts(int speedCores, int energyCores, int fluidCores,
+                              int catalystCores) {
+        int newSpeedCoreCount = Math.max(0, speedCores);
+        // Work already spent on an in-flight recipe remains valid when the
+        // structure changes speed; only future ticks use the new core count.
+        speedCoreCount = newSpeedCoreCount;
+        energyCoreCount = Math.max(0, energyCores);
+        fluidCoreCount = Math.min(MAX_FLUID_CORES, Math.max(0, fluidCores));
+        catalystCoreCount = Math.min(MAX_CATALYST_CORES, Math.max(0, catalystCores));
+    }
+
+    public double getScaledProgress() {
+        return parallelProgressPulse ? 1 : duration <= 0 ? 0 : progress / (double) duration;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public boolean isEnergyStarved() {
+        return energyStarved;
+    }
+
+    private List<IExtendedFluidTank> activeInputFluidTanks() {
+        return inputFluidTanks.subList(0, getFluidTankCount());
+    }
+
+    private List<IExtendedFluidTank> activeOutputFluidTanks() {
+        return outputFluidTanks.subList(0, getFluidTankCount());
+    }
+
+    private List<BasicInventorySlot> activeCatalystSlots() {
+        return catalystSlots.subList(0, getCatalystSlotCount());
+    }
+
+    private RecipeRoundRobinState roundRobinState() {
+        MekanicalFactoryControllerBlockEntity controller = roundRobinController();
+        return controller == null
+                ? fallbackRoundRobinState : controller.getRecipeRoundRobinState();
+    }
+
+    private void advanceRoundRobin(ExecutionPlan plan) {
+        MekanicalFactoryControllerBlockEntity controller = roundRobinController();
+        RecipeRoundRobinState state = controller == null
+                ? fallbackRoundRobinState : controller.getRecipeRoundRobinState();
+        plan.advanceRoundRobin(state);
+        if (controller != null) {
+            controller.roundRobinChanged();
+        }
+    }
+
+    @Nullable
+    private MekanicalFactoryControllerBlockEntity roundRobinController() {
+        Level level = getLevel();
+        if (level != null) {
+            for (BlockPos location : locations) {
+                if (level.getBlockEntity(location)
+                        instanceof MekanicalFactoryControllerBlockEntity controller) {
+                    return controller;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static final class DynamicOutputInventorySlot extends BasicInventorySlot {
+        private final IntSupplier xSupplier;
+        private final IntSupplier ySupplier;
+
+        private DynamicOutputInventorySlot(IContentsListener listener,
+                                           IntSupplier xSupplier,
+                                           IntSupplier ySupplier) {
+            super(ConstantPredicates.alwaysTrueBi(), ConstantPredicates.internalOnly(),
+                    ConstantPredicates.alwaysTrue(), listener, 0, 0);
+            this.xSupplier = xSupplier;
+            this.ySupplier = ySupplier;
+            setSlotType(ContainerSlotType.OUTPUT);
+        }
+
+        @Override
+        public InventoryContainerSlot createContainerSlot() {
+            return new InventoryContainerSlot(this, xSupplier.getAsInt(), ySupplier.getAsInt(),
+                    getSlotType(), getSlotOverlay(), null, this::setStackUnchecked);
+        }
+    }
+
+    private static final class DynamicInputInventorySlot extends InputInventorySlot {
+        private final IntSupplier xSupplier;
+        private final IntSupplier ySupplier;
+
+        private DynamicInputInventorySlot(IContentsListener listener,
+                                          IntSupplier xSupplier,
+                                          IntSupplier ySupplier) {
+            super(ConstantPredicates.alwaysTrue(), ConstantPredicates.alwaysTrue(),
+                    listener, 0, 0);
+            this.xSupplier = xSupplier;
+            this.ySupplier = ySupplier;
+        }
+
+        @Override
+        public InventoryContainerSlot createContainerSlot() {
+            return new InventoryContainerSlot(this, xSupplier.getAsInt(), ySupplier.getAsInt(),
+                    getSlotType(), getSlotOverlay(), null, this::setStackUnchecked);
+        }
+    }
+
+    private final class FactoryEnergyContainer extends BasicEnergyContainer {
+        private FactoryEnergyContainer() {
+            super(Long.MAX_VALUE, BasicEnergyContainer.notExternal,
+                    ConstantPredicates.alwaysTrue(), MekanicalFactoryMultiblockData.this);
+        }
+
+        @Override
+        public long getEnergy() {
+            return MekanicalFactoryMultiblockData.this.isRemote()
+                    ? clientEnergy
+                    : super.getEnergy();
+        }
+
+        @Override
+        public long getMaxEnergy() {
+            return getEnergyCapacity();
+        }
+    }
+
+    private final class FactoryFluidTank extends BasicFluidTank {
+        private FactoryFluidTank(boolean output, IContentsListener listener) {
+            super(Integer.MAX_VALUE,
+                    (stack, automation) -> output || automation != AutomationType.EXTERNAL,
+                    (stack, automation) -> !output || automation != AutomationType.EXTERNAL,
+                    stack -> true, listener);
+        }
+
+        @Override
+        public int getCapacity() {
+            return getFluidTankCapacity();
+        }
+    }
 }

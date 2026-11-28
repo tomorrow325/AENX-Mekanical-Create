@@ -1,50 +1,71 @@
-package io.github.langqi99.aenx_mekanical_create.client.jei;
+package io.github.langqi99.mekanicalcreate.client.jei;
 
-import io.github.langqi99.aenx_mekanical_create.content.MekanicalFactoryContainer;
-import io.github.langqi99.aenx_mekanical_create.content.MekanicalFactoryControllerBlockEntity;
-import io.github.langqi99.aenx_mekanical_create.content.SimulationRecipeResolver;
+import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryControllerBlockEntity;
+import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryContainer;
+import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryMultiblockData;
+import io.github.langqi99.mekanicalcreate.content.SimulationRecipeResolver.DisplayRecipe;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import mekanism.api.inventory.IInventorySlot;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.transfer.IRecipeTransferInfo;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 
-public final class MekanicalFactoryTransferInfo implements IRecipeTransferInfo<MekanicalFactoryContainer, SimulationRecipeResolver.DisplayRecipe> {
-   private final MenuType<MekanicalFactoryContainer> menuType;
-   private final RecipeType<SimulationRecipeResolver.DisplayRecipe> recipeType;
+public final class MekanicalFactoryTransferInfo implements IRecipeTransferInfo<
+        MekanicalFactoryContainer, DisplayRecipe> {
+    private final MenuType<MekanicalFactoryContainer> menuType;
+    private final RecipeType<DisplayRecipe> recipeType;
 
-   public MekanicalFactoryTransferInfo(MenuType<MekanicalFactoryContainer> var1, RecipeType<SimulationRecipeResolver.DisplayRecipe> var2) {
-      this.menuType = var1;
-      this.recipeType = var2;
-   }
+    public MekanicalFactoryTransferInfo(
+            MenuType<MekanicalFactoryContainer> menuType,
+            RecipeType<DisplayRecipe> recipeType) {
+        this.menuType = menuType;
+        this.recipeType = recipeType;
+    }
 
-   public Class<? extends MekanicalFactoryContainer> getContainerClass() {
-      return MekanicalFactoryContainer.class;
-   }
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    @Override
+    public Class<? extends MekanicalFactoryContainer> getContainerClass() {
+        return MekanicalFactoryContainer.class;
+    }
 
-   public Optional<MenuType<MekanicalFactoryContainer>> getMenuType() {
-      return Optional.of(this.menuType);
-   }
+    @Override
+    public Optional<MenuType<MekanicalFactoryContainer>> getMenuType() {
+        return Optional.of(menuType);
+    }
 
-   public RecipeType<SimulationRecipeResolver.DisplayRecipe> getRecipeType() {
-      return this.recipeType;
-   }
+    @Override
+    public RecipeType<DisplayRecipe> getRecipeType() {
+        return recipeType;
+    }
 
-   public boolean canHandle(MekanicalFactoryContainer var1, SimulationRecipeResolver.DisplayRecipe var2) {
-      return var2.inputs().stream().filter(var0 -> var0.consumed()).count() <= 16L;
-   }
+    @Override
+    public boolean canHandle(MekanicalFactoryContainer container,
+                             DisplayRecipe recipe) {
+        return recipe.inputs().stream().filter(input -> input.consumed()).count()
+                <= MekanicalFactoryMultiblockData.INPUT_COUNT;
+    }
 
-   public List<Slot> getRecipeSlots(MekanicalFactoryContainer var1, SimulationRecipeResolver.DisplayRecipe var2) {
-      ArrayList var3 = new ArrayList<>(((MekanicalFactoryControllerBlockEntity)var1.getTileEntity()).getInputSlots());
-      return var1.getInventoryContainerSlots().stream().filter(var1x -> var3.contains(var1x.getInventorySlot())).map(var0 -> (Slot)var0).toList();
-   }
+    @Override
+    public List<Slot> getRecipeSlots(
+            MekanicalFactoryContainer container,
+            DisplayRecipe recipe) {
+        List<IInventorySlot> inputs = new ArrayList<>(container.getTileEntity().getInputSlots());
+        return container.getInventoryContainerSlots().stream()
+                .filter(slot -> inputs.contains(slot.getInventorySlot()))
+                .map(slot -> (Slot) slot)
+                .toList();
+    }
 
-   public List<Slot> getInventorySlots(MekanicalFactoryContainer var1, SimulationRecipeResolver.DisplayRecipe var2) {
-      ArrayList var3 = new ArrayList();
-      var3.addAll(var1.getMainInventorySlots());
-      var3.addAll(var1.getHotBarSlots());
-      return var3;
-   }
+    @Override
+    public List<Slot> getInventorySlots(
+            MekanicalFactoryContainer container,
+            DisplayRecipe recipe) {
+        List<Slot> result = new ArrayList<>();
+        result.addAll(container.getMainInventorySlots());
+        result.addAll(container.getHotBarSlots());
+        return result;
+    }
 }

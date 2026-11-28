@@ -1,6 +1,6 @@
-package io.github.langqi99.aenx_mekanical_create.content;
+package io.github.langqi99.mekanicalcreate.content;
 
-import io.github.langqi99.aenx_mekanical_create.registry.ModBlocks;
+import io.github.langqi99.mekanicalcreate.registry.ModBlocks;
 import java.util.Collections;
 import java.util.List;
 import mekanism.api.IContentsListener;
@@ -18,83 +18,92 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
+/** A mode-aware port that routes each capability to one colored factory channel. */
 public final class MekanicalFactoryPortBlockEntity extends MekanicalFactoryBlockEntity {
-   private static final List<BlockCapability<?, Direction>> PORT_CAPABILITIES = List.of(Capabilities.ITEM.block(), Capabilities.FLUID.block());
+    private static final List<BlockCapability<?, @Nullable Direction>> PORT_CAPABILITIES = List.of(
+            Capabilities.ITEM.block(), Capabilities.FLUID.block());
 
-   public MekanicalFactoryPortBlockEntity(BlockPos var1, BlockState var2) {
-      super(ModBlocks.MEKANICAL_FACTORY_PORT, var1, var2);
-      this.delaySupplier = NO_DELAY;
-   }
+    public MekanicalFactoryPortBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlocks.MEKANICAL_FACTORY_PORT, pos, state);
+        delaySupplier = NO_DELAY;
+    }
 
-   @NotNull
-   protected IFluidTankHolder getInitialFluidTanks(IContentsListener var1) {
-      return var1x -> {
-         return switch (this.getMode()) {
+    @NotNull
+    @Override
+    protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener) {
+        return side -> switch (getMode()) {
+            case INPUT -> getMultiblock().getInputFluidTanks();
+            case OUTPUT -> getMultiblock().getOutputFluidTanks();
             case CATALYST, ENERGY -> Collections.emptyList();
-            case INPUT -> ((MekanicalFactoryMultiblockData)this.getMultiblock()).getInputFluidTanks();
-            case OUTPUT -> ((MekanicalFactoryMultiblockData)this.getMultiblock()).getOutputFluidTanks();
-         };
-      };
-   }
+        };
+    }
 
-   @NotNull
-   protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener var1) {
-      return var1x -> this.getMode() == MekanicalFactoryPortMode.ENERGY
-            ? ((MekanicalFactoryMultiblockData)this.getMultiblock()).getEnergyContainers(var1x)
-            : Collections.emptyList();
-   }
+    @NotNull
+    @Override
+    protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener) {
+        return side -> getMode() == MekanicalFactoryPortMode.ENERGY
+                ? getMultiblock().getEnergyContainers(side) : Collections.emptyList();
+    }
 
-   @NotNull
-   protected IInventorySlotHolder getInitialInventory(IContentsListener var1) {
-      return var1x -> {
-         return switch (this.getMode()) {
-            case CATALYST -> ((MekanicalFactoryMultiblockData)this.getMultiblock()).getCatalystSlotsForPort();
-            case INPUT -> ((MekanicalFactoryMultiblockData)this.getMultiblock()).getInputSlotsForPort();
-            case OUTPUT -> ((MekanicalFactoryMultiblockData)this.getMultiblock()).getOutputSlotsForPort();
+    @NotNull
+    @Override
+    protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
+        return side -> switch (getMode()) {
+            case CATALYST -> getMultiblock().getCatalystSlotsForPort();
+            case INPUT -> getMultiblock().getInputSlotsForPort();
+            case OUTPUT -> getMultiblock().getOutputSlotsForPort();
             case ENERGY -> Collections.emptyList();
-         };
-      };
-   }
+        };
+    }
 
-   public boolean persists(ContainerType<?, ?, ?> var1) {
-      return var1 != ContainerType.FLUID && var1 != ContainerType.ENERGY ? super.persists(var1) : false;
-   }
+    @Override
+    public boolean persists(ContainerType<?, ?, ?> type) {
+        if (type == ContainerType.FLUID || type == ContainerType.ENERGY) {
+            return false;
+        }
+        return super.persists(type);
+    }
 
-   public int getRedstoneLevel() {
-      return ((MekanicalFactoryMultiblockData)this.getMultiblock()).getCurrentRedstoneLevel();
-   }
+    @Override
+    public int getRedstoneLevel() {
+        return getMultiblock().getCurrentRedstoneLevel();
+    }
 
-   public MekanicalFactoryPortMode getMode() {
-      BlockState var1 = this.getBlockState();
-      return var1.hasProperty(BlockMekanicalFactoryPort.MODE)
-         ? (MekanicalFactoryPortMode)var1.getValue(BlockMekanicalFactoryPort.MODE)
-         : MekanicalFactoryPortMode.INPUT;
-   }
+    public MekanicalFactoryPortMode getMode() {
+        BlockState state = getBlockState();
+        return state.hasProperty(BlockMekanicalFactoryPort.MODE)
+                ? state.getValue(BlockMekanicalFactoryPort.MODE)
+                : MekanicalFactoryPortMode.INPUT;
+    }
 
-   private void setMode(MekanicalFactoryPortMode var1) {
-      if (this.level != null && var1 != this.getMode()) {
-         this.level.setBlockAndUpdate(this.worldPosition, (BlockState)this.getBlockState().setValue(BlockMekanicalFactoryPort.MODE, var1));
-         this.invalidateCapabilitiesAll(PORT_CAPABILITIES);
-         this.invalidateCapabilitiesAll(EnergyCompatUtils.getLoadedEnergyCapabilities());
-      }
-   }
+    private void setMode(MekanicalFactoryPortMode mode) {
+        if (level != null && mode != getMode()) {
+            level.setBlockAndUpdate(worldPosition,
+                    getBlockState().setValue(BlockMekanicalFactoryPort.MODE, mode));
+            invalidateCapabilitiesAll(PORT_CAPABILITIES);
+            invalidateCapabilitiesAll(EnergyCompatUtils.getLoadedEnergyCapabilities());
+        }
+    }
 
-   public InteractionResult onRightClick(Player var1) {
-      if (!this.isRemote()) {
-         var1.displayClientMessage(Component.translatable("message.aenx_mekanical_create.port_mode", new Object[]{this.getMode().getTextComponent()}), true);
-      }
+    @Override
+    public InteractionResult onRightClick(Player player) {
+        if (!isRemote()) {
+            player.displayClientMessage(Component.translatable(
+                    "message.aenx_mekanical_create.port_mode", getMode().getTextComponent()), true);
+        }
+        return InteractionResult.SUCCESS;
+    }
 
-      return InteractionResult.SUCCESS;
-   }
-
-   public InteractionResult onSneakRightClick(Player var1) {
-      if (!this.isRemote()) {
-         MekanicalFactoryPortMode var2 = this.getMode().next();
-         this.setMode(var2);
-         var1.displayClientMessage(Component.translatable("message.aenx_mekanical_create.port_mode_changed", new Object[]{var2.getTextComponent()}), true);
-      }
-
-      return InteractionResult.SUCCESS;
-   }
+    @Override
+    public InteractionResult onSneakRightClick(Player player) {
+        if (!isRemote()) {
+            MekanicalFactoryPortMode next = getMode().next();
+            setMode(next);
+            player.displayClientMessage(Component.translatable(
+                    "message.aenx_mekanical_create.port_mode_changed", next.getTextComponent()), true);
+        }
+        return InteractionResult.SUCCESS;
+    }
 }

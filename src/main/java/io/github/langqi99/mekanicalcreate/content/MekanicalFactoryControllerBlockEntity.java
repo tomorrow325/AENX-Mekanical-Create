@@ -1,119 +1,166 @@
-package io.github.langqi99.aenx_mekanical_create.content;
+package io.github.langqi99.mekanicalcreate.content;
 
-import io.github.langqi99.aenx_mekanical_create.MekanicalConfig;
-import io.github.langqi99.aenx_mekanical_create.registry.ModBlocks;
+import io.github.langqi99.mekanicalcreate.registry.ModBlocks;
 import java.util.List;
 import mekanism.api.energy.IEnergyContainer;
 import mekanism.api.fluid.IExtendedFluidTank;
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
-public final class MekanicalFactoryControllerBlockEntity extends MekanicalFactoryBlockEntity {
-   public MekanicalFactoryControllerBlockEntity(BlockPos var1, BlockState var2) {
-      super(ModBlocks.FLUID_MEKANICAL_FACTORY, var1, var2);
-      this.delaySupplier = NO_DELAY;
-   }
+public final class MekanicalFactoryControllerBlockEntity extends MekanicalFactoryBlockEntity implements KineticMachine {
+    private final MachineShaft shaft = new MachineShaft(this);
 
-   protected boolean onUpdateServer(MekanicalFactoryMultiblockData var1) {
-      boolean var2 = this.getActive();
-      this.setActive(var1.isFormed() && var1.isActive());
-      return var2 != this.getActive();
-   }
+    public MekanicalFactoryControllerBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlocks.FLUID_MEKANICAL_FACTORY, pos, state);
+        delaySupplier = NO_DELAY;
+    }
 
-   @Override
-   public boolean canBeMaster() {
-      return true;
-   }
+    @Override
+    protected boolean onUpdateServer(MekanicalFactoryMultiblockData multiblock) {
+        boolean wasActive = getActive();
+        setActive(multiblock.isFormed() && multiblock.isActive());
+        return wasActive != getActive();
+    }
 
-   public IEnergyContainer getEnergyContainer() {
-      return ((MekanicalFactoryMultiblockData)this.getMultiblock()).getEnergyContainer();
-   }
+    @Override
+    public boolean canBeMaster() {
+        return true;
+    }
 
-   public List<InputInventorySlot> getInputSlots() {
-      return ((MekanicalFactoryMultiblockData)this.getMultiblock()).getInputSlots();
-   }
+    public IEnergyContainer getEnergyContainer() {
+        return getMultiblock().getEnergyContainer();
+    }
 
-   public List<IInventorySlot> getCatalystSlots() {
-      return ((MekanicalFactoryMultiblockData)this.getMultiblock()).getCatalystSlots();
-   }
+    public List<InputInventorySlot> getInputSlots() {
+        return getMultiblock().getInputSlots();
+    }
 
-   public List<IInventorySlot> getOutputSlots() {
-      return ((MekanicalFactoryMultiblockData)this.getMultiblock()).getOutputSlotsForPort();
-   }
+    public List<IInventorySlot> getCatalystSlots() {
+        return getMultiblock().getCatalystSlots();
+    }
 
-   public List<IExtendedFluidTank> getInputFluidTanks() {
-      return ((MekanicalFactoryMultiblockData)this.getMultiblock()).getInputFluidTanks();
-   }
+    public List<IInventorySlot> getOutputSlots() {
+        return getMultiblock().getOutputSlotsForPort();
+    }
 
-   public List<IExtendedFluidTank> getAllInputFluidTanks() {
-      return ((MekanicalFactoryMultiblockData)this.getMultiblock()).getAllInputFluidTanks();
-   }
+    public List<IExtendedFluidTank> getInputFluidTanks() {
+        return getMultiblock().getInputFluidTanks();
+    }
 
-   public List<IExtendedFluidTank> getOutputFluidTanks() {
-      return ((MekanicalFactoryMultiblockData)this.getMultiblock()).getOutputFluidTanks();
-   }
+    public List<IExtendedFluidTank> getAllInputFluidTanks() {
+        return getMultiblock().getAllInputFluidTanks();
+    }
 
-   public List<IExtendedFluidTank> getAllOutputFluidTanks() {
-      return ((MekanicalFactoryMultiblockData)this.getMultiblock()).getAllOutputFluidTanks();
-   }
+    public List<IExtendedFluidTank> getOutputFluidTanks() {
+        return getMultiblock().getOutputFluidTanks();
+    }
 
-   public List<IExtendedFluidTank> getActiveFluidTanks() {
-      return ((MekanicalFactoryMultiblockData)this.getMultiblock()).getActiveFluidTanks();
-   }
+    public List<IExtendedFluidTank> getAllOutputFluidTanks() {
+        return getMultiblock().getAllOutputFluidTanks();
+    }
 
-   public int getFluidTankCount() {
-      return ((MekanicalFactoryMultiblockData)this.getMultiblock()).getFluidTankCount();
-   }
+    public List<IExtendedFluidTank> getActiveFluidTanks() {
+        return getMultiblock().getActiveFluidTanks();
+    }
 
-   public int getCatalystSlotCount() {
-      return ((MekanicalFactoryMultiblockData)this.getMultiblock()).getCatalystSlotCount();
-   }
+    public int getFluidTankCount() {
+        return getMultiblock().getFluidTankCount();
+    }
 
-   public long getEnergyPerTick() {
-      return ((MekanicalFactoryMultiblockData)this.getMultiblock()).getEnergyPerTick();
-   }
+    public int getCatalystSlotCount() {
+        return getMultiblock().getCatalystSlotCount();
+    }
 
-   public double getScaledProgress() {
-      return ((MekanicalFactoryMultiblockData)this.getMultiblock()).getScaledProgress();
-   }
+    public long getEnergyPerTick() {
+        return getMultiblock().getEnergyPerTick();
+    }
 
-   public boolean isEnergyStarved() {
-      return ((MekanicalFactoryMultiblockData)this.getMultiblock()).isEnergyStarved();
-   }
+    public double getScaledProgress() {
+        return getMultiblock().getScaledProgress();
+    }
 
-   protected boolean onUpdateServer() {
-      boolean var1 = super.onUpdateServer();
-      if (this.getLevel() != null && !this.getLevel().isClientSide && this.getMultiblock() != null) {
-         ((MekanicalFactoryMultiblockData)this.getMultiblock()).setStressSatisfied(this.scanStressPort());
-      }
+    public boolean isEnergyStarved() {
+        return getMultiblock().isEnergyStarved();
+    }
 
-      return var1;
-   }
+    @Override
+    public MachineShaft shaft() {
+        return shaft;
+    }
 
-   private boolean scanStressPort() {
-      if (!MekanicalConfig.stressRequirementEnabled()) {
-         return true;
-      } else if (this.getLevel() == null) {
-         return false;
-      } else {
-         for (Direction var4 : Direction.values()) {
-            if (this.getLevel().getBlockEntity(this.getBlockPos().relative(var4)) instanceof FactoryStressPortBlockEntity var5) {
-               return var5.isSupplied();
-            }
-         }
+    @Override
+    public void setLevel(Level level) {
+        super.setLevel(level);
+        shaft.setLevel(level);
+    }
 
-         return false;
-      }
-   }
+    @Override
+    public void setBlockState(BlockState state) {
+        shaft.updateBlockState(state);
+        super.setBlockState(state);
+    }
 
-   public long requiredStressSu() {
-      return ((MekanicalFactoryMultiblockData)this.getMultiblock()).requiredStressSu();
-   }
+    @Override
+    public void onChunkUnloaded() {
+        shaft.onChunkUnloaded();
+        super.onChunkUnloaded();
+    }
 
-   public boolean isStressSatisfied() {
-      return ((MekanicalFactoryMultiblockData)this.getMultiblock()).isStressSatisfied();
-   }
+    @Override
+    public void setRemoved() {
+        shaft.setRemoved();
+        super.setRemoved();
+    }
+
+    @Override
+    public void clearRemoved() {
+        super.clearRemoved();
+        shaft.clearRemoved();
+    }
+
+    @Override
+    protected void onUpdateClient() {
+        super.onUpdateClient();
+        shaft.tick();
+    }
+
+    @Override
+    public CompoundTag getReducedUpdateTag(HolderLookup.Provider provider) {
+        CompoundTag tag = super.getReducedUpdateTag(provider);
+        shaft.saveToMachine(tag, provider, true);
+        return tag;
+    }
+
+    @Override
+    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider provider) {
+        super.handleUpdateTag(tag, provider);
+        shaft.loadFromMachine(tag, provider, true);
+    }
+
+    @Override
+    protected boolean onUpdateServer() {
+        shaft.tick();
+        boolean needsPacket = super.onUpdateServer();
+        if (!getMultiblock().isFormed()) {
+            shaft.charge(null);
+        }
+        return needsPacket;
+    }
+
+    @Override
+    public void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
+        super.saveAdditional(tag, provider);
+        shaft.saveToMachine(tag, provider, false);
+    }
+
+    @Override
+    public void loadAdditional(CompoundTag tag, HolderLookup.Provider provider) {
+        super.loadAdditional(tag, provider);
+        shaft.loadFromMachine(tag, provider, false);
+    }
 }

@@ -1,21 +1,25 @@
-package io.github.langqi99.aenx_mekanical_create.content;
+package io.github.langqi99.mekanicalcreate.content;
 
-import io.github.langqi99.aenx_mekanical_create.registry.ModMenus;
+import io.github.langqi99.mekanicalcreate.registry.ModMenus;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import net.minecraft.world.entity.player.Inventory;
 
-public final class MekanicalFactoryContainer extends MekanismTileContainer<MekanicalFactoryControllerBlockEntity> {
-   public MekanicalFactoryContainer(int var1, Inventory var2, MekanicalFactoryControllerBlockEntity var3) {
-      super(ModMenus.FLUID_MEKANICAL_FACTORY, var1, var2, var3);
-   }
+/** Centers the player inventory beneath the factory's variable-width panel. */
+public final class MekanicalFactoryContainer
+        extends MekanismTileContainer<MekanicalFactoryControllerBlockEntity> {
+    public MekanicalFactoryContainer(int id, Inventory inventory,
+                                     MekanicalFactoryControllerBlockEntity tile) {
+        super(ModMenus.FLUID_MEKANICAL_FACTORY, id, inventory, tile);
+    }
 
-   protected int getInventoryXOffset() {
-      return MekanicalFactoryGuiLayout.inventoryXOffset(
-         ((MekanicalFactoryControllerBlockEntity)this.tile).getFluidTankCount(), ((MekanicalFactoryControllerBlockEntity)this.tile).getCatalystSlotCount()
-      );
-   }
+    @Override
+    protected int getInventoryXOffset() {
+        return MekanicalFactoryGuiLayout.inventoryXOffset(
+                tile.getFluidTankCount(), tile.getCatalystSlotCount());
+    }
 
-   protected int getInventoryYOffset() {
-      return 106;
-   }
+    @Override
+    protected int getInventoryYOffset() {
+        return MekanicalFactoryGuiLayout.INVENTORY_Y_OFFSET;
+    }
 }

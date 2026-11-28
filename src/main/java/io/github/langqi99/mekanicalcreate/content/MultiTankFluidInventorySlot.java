@@ -1,4 +1,4 @@
-package io.github.langqi99.aenx_mekanical_create.content;
+package io.github.langqi99.mekanicalcreate.content;
 
 import java.util.List;
 import java.util.function.IntSupplier;
@@ -13,88 +13,103 @@ import mekanism.common.inventory.container.slot.InventoryContainerSlot;
 import mekanism.common.inventory.slot.FluidInventorySlot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
+import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
 import org.jetbrains.annotations.Nullable;
 
+/**
+ * One container slot shared by a pair of input tanks and a pair of output
+ * tanks. Filled containers are routed to an accepting input tank; empty (or
+ * partially filled) containers are filled from the first compatible output
+ * tank. The converted container is moved to the adjacent result slot.
+ */
 final class MultiTankFluidInventorySlot extends FluidInventorySlot {
-   private final List<IExtendedFluidTank> inputTanks;
-   private final List<IExtendedFluidTank> outputTanks;
-   private final IntSupplier activeTankCount;
-   private final IntSupplier xSupplier;
-   private final IntSupplier ySupplier;
-   private IExtendedFluidTank selectedTank;
+    private final List<IExtendedFluidTank> inputTanks;
+    private final List<IExtendedFluidTank> outputTanks;
+    private final IntSupplier activeTankCount;
+    private final IntSupplier xSupplier;
+    private final IntSupplier ySupplier;
+    private IExtendedFluidTank selectedTank;
 
-   MultiTankFluidInventorySlot(List<IExtendedFluidTank> var1, List<IExtendedFluidTank> var2, @Nullable IContentsListener var3, int var4, int var5) {
-      this(var1, var2, var1::size, var3, () -> var4, () -> var5);
-   }
+    MultiTankFluidInventorySlot(List<IExtendedFluidTank> inputTanks,
+                                List<IExtendedFluidTank> outputTanks,
+                                @Nullable IContentsListener listener, int x, int y) {
+        this(inputTanks, outputTanks, inputTanks::size, listener, () -> x, () -> y);
+    }
 
-   MultiTankFluidInventorySlot(
-      List<IExtendedFluidTank> var1, List<IExtendedFluidTank> var2, IntSupplier var3, @Nullable IContentsListener var4, int var5, int var6
-   ) {
-      this(var1, var2, var3, var4, () -> var5, () -> var6);
-   }
+    MultiTankFluidInventorySlot(List<IExtendedFluidTank> inputTanks,
+                                List<IExtendedFluidTank> outputTanks,
+                                IntSupplier activeTankCount,
+                                @Nullable IContentsListener listener, int x, int y) {
+        this(inputTanks, outputTanks, activeTankCount, listener, () -> x, () -> y);
+    }
 
-   MultiTankFluidInventorySlot(
-      List<IExtendedFluidTank> var1, List<IExtendedFluidTank> var2, IntSupplier var3, @Nullable IContentsListener var4, IntSupplier var5, IntSupplier var6
-   ) {
-      super(
-         (IExtendedFluidTank)var1.getFirst(),
-         ConstantPredicates.alwaysFalse(),
-         var0 -> FluidInventorySlot.tryGetFluidHandlerUnstacked(var0) != null,
-         var4,
-         0,
-         0
-      );
-      this.inputTanks = List.copyOf(var1);
-      this.outputTanks = List.copyOf(var2);
-      this.activeTankCount = var3;
-      this.xSupplier = var5;
-      this.ySupplier = var6;
-      this.selectedTank = (IExtendedFluidTank)var1.getFirst();
-   }
+    MultiTankFluidInventorySlot(List<IExtendedFluidTank> inputTanks,
+                                List<IExtendedFluidTank> outputTanks,
+                                IntSupplier activeTankCount,
+                                @Nullable IContentsListener listener,
+                                IntSupplier xSupplier,
+                                IntSupplier ySupplier) {
+        super(inputTanks.getFirst(), ConstantPredicates.alwaysFalse(),
+                stack -> FluidInventorySlot.tryGetFluidHandlerUnstacked(stack) != null,
+                listener, 0, 0);
+        this.inputTanks = List.copyOf(inputTanks);
+        this.outputTanks = List.copyOf(outputTanks);
+        this.activeTankCount = activeTankCount;
+        this.xSupplier = xSupplier;
+        this.ySupplier = ySupplier;
+        selectedTank = inputTanks.getFirst();
+    }
 
-   public InventoryContainerSlot createContainerSlot() {
-      return new InventoryContainerSlot(
-         this, this.xSupplier.getAsInt(), this.ySupplier.getAsInt(), this.getSlotType(), this.getSlotOverlay(), null, this::setStackUnchecked
-      );
-   }
+    @Override
+    public InventoryContainerSlot createContainerSlot() {
+        return new InventoryContainerSlot(this, xSupplier.getAsInt(), ySupplier.getAsInt(),
+                getSlotType(), getSlotOverlay(), null, this::setStackUnchecked);
+    }
 
-   public IExtendedFluidTank getFluidTank() {
-      return this.selectedTank;
-   }
+    @Override
+    public IExtendedFluidTank getFluidTank() {
+        return selectedTank;
+    }
 
-   void handleContainer(IInventorySlot var1) {
-      if (!this.isEmpty()) {
-         IFluidHandlerItem var2 = FluidInventorySlot.tryGetFluidHandlerUnstacked(this.getStack());
-         if (var2 != null) {
-            for (int var3 = 0; var3 < var2.getTanks(); var3++) {
-               FluidStack var4 = var2.getFluidInTank(var3);
-               if (!var4.isEmpty()) {
-                  for (int var5 = 0; var5 < this.activeTankCount.getAsInt(); var5++) {
-                     IExtendedFluidTank var6 = this.inputTanks.get(var5);
-                     if (var6.insert(var4, Action.SIMULATE, AutomationType.INTERNAL).getAmount() < var4.getAmount()) {
-                        this.selectedTank = var6;
-                        this.fillTank(var1);
-                        return;
-                     }
-                  }
-               }
+    void handleContainer(IInventorySlot resultSlot) {
+        if (isEmpty()) {
+            return;
+        }
+        IFluidHandlerItem handler = FluidInventorySlot.tryGetFluidHandlerUnstacked(getStack());
+        if (handler == null) {
+            return;
+        }
+
+        for (int itemTank = 0; itemTank < handler.getTanks(); itemTank++) {
+            FluidStack fluid = handler.getFluidInTank(itemTank);
+            if (fluid.isEmpty()) {
+                continue;
             }
-
-            for (int var7 = 0; var7 < this.activeTankCount.getAsInt(); var7++) {
-               IExtendedFluidTank var8 = this.outputTanks.get(var7);
-               if (!var8.isEmpty()) {
-                  ItemStack var9 = this.getStack().copyWithCount(1);
-                  IFluidHandlerItem var10 = (IFluidHandlerItem)Capabilities.FLUID.getCapability(var9);
-                  if (var10 != null && var10.fill(var8.getFluid().copy(), FluidAction.SIMULATE) > 0) {
-                     this.selectedTank = var8;
-                     this.drainTank(var1);
-                     return;
-                  }
-               }
+            for (int tankIndex = 0; tankIndex < activeTankCount.getAsInt(); tankIndex++) {
+                IExtendedFluidTank tank = inputTanks.get(tankIndex);
+                if (tank.insert(fluid, Action.SIMULATE, AutomationType.INTERNAL).getAmount()
+                        < fluid.getAmount()) {
+                    selectedTank = tank;
+                    fillTank(resultSlot);
+                    return;
+                }
             }
-         }
-      }
-   }
+        }
+
+        for (int tankIndex = 0; tankIndex < activeTankCount.getAsInt(); tankIndex++) {
+            IExtendedFluidTank tank = outputTanks.get(tankIndex);
+            if (tank.isEmpty()) {
+                continue;
+            }
+            ItemStack single = getStack().copyWithCount(1);
+            IFluidHandlerItem singleHandler = Capabilities.FLUID.getCapability(single);
+            if (singleHandler != null
+                    && singleHandler.fill(tank.getFluid().copy(), FluidAction.SIMULATE) > 0) {
+                selectedTank = tank;
+                drainTank(resultSlot);
+                return;
+            }
+        }
+    }
 }

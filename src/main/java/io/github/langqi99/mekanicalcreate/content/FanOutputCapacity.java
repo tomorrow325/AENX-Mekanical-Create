@@ -1,62 +1,74 @@
-package io.github.langqi99.aenx_mekanical_create.content;
+package io.github.langqi99.mekanicalcreate.content;
 
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.world.item.ItemStack;
 
+/**
+ * Atomic item-output simulation used while a fan batch is still being built.
+ *
+ * <p>Each fan item may produce more than one result. A whole item's results
+ * are therefore tried against a copy first and are committed to the simulated
+ * output only when every result fits.</p>
+ */
 final class FanOutputCapacity {
-   private static final int DEFAULT_SLOT_LIMIT = 64;
-   private final StackedOutputCapacity<FanOutputCapacity.ItemKey> contents;
+    private static final int DEFAULT_SLOT_LIMIT = 64;
+    private final StackedOutputCapacity<ItemKey> contents;
 
-   FanOutputCapacity(int var1, List<ItemStack> var2) {
-      if (var1 <= 0) {
-         throw new IllegalArgumentException("slotCount must be positive");
-      } else if (var2.size() > var1) {
-         throw new IllegalArgumentException("initial contents exceed slot count");
-      } else {
-         List var3 = var2.stream().map(FanOutputCapacity::describe).toList();
-         this.contents = new StackedOutputCapacity<>(var1, var3);
-      }
-   }
+    FanOutputCapacity(int slotCount, List<ItemStack> initialContents) {
+        if (slotCount <= 0) {
+            throw new IllegalArgumentException("slotCount must be positive");
+        }
+        if (initialContents.size() > slotCount) {
+            throw new IllegalArgumentException("initial contents exceed slot count");
+        }
+        List<StackedOutputCapacity.Stack<ItemKey>> initial = initialContents.stream()
+                .map(FanOutputCapacity::describe)
+                .toList();
+        contents = new StackedOutputCapacity<>(slotCount, initial);
+    }
 
-   StackedOutputCapacity.Admission<List<ItemStack>> admit(List<ItemStack> var1, Supplier<List<ItemStack>> var2, boolean var3) {
-      return this.contents.admit(var1.stream().map(FanOutputCapacity::describe).toList(), () -> {
-         List var1x = (List)var2.get();
-         return new StackedOutputCapacity.RolledOutput<>(var1x.stream().map(FanOutputCapacity::describe).toList(), var1x);
-      }, var3);
-   }
+    StackedOutputCapacity.Admission<List<ItemStack>> admit(
+            List<ItemStack> possibleResults,
+            Supplier<List<ItemStack>> roller,
+            boolean batchAlreadyAccepted) {
+        return contents.admit(possibleResults.stream()
+                        .map(FanOutputCapacity::describe)
+                        .toList(),
+                () -> {
+                    List<ItemStack> rolled = roller.get();
+                    return new StackedOutputCapacity.RolledOutput<>(rolled.stream()
+                            .map(FanOutputCapacity::describe)
+                            .toList(), rolled);
+                }, batchAlreadyAccepted);
+    }
 
-   private static StackedOutputCapacity.Stack<FanOutputCapacity.ItemKey> describe(ItemStack var0) {
-      return var0.isEmpty()
-         ? StackedOutputCapacity.Stack.empty()
-         : new StackedOutputCapacity.Stack<>(new FanOutputCapacity.ItemKey(var0), var0.getCount(), Math.min(64, var0.getMaxStackSize()));
-   }
+    private static StackedOutputCapacity.Stack<ItemKey> describe(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return StackedOutputCapacity.Stack.empty();
+        }
+        return new StackedOutputCapacity.Stack<>(new ItemKey(stack), stack.getCount(),
+                Math.min(DEFAULT_SLOT_LIMIT, stack.getMaxStackSize()));
+    }
 
-   private static final class ItemKey {
-      private final ItemStack exemplar;
-      private final int hash;
+    private static final class ItemKey {
+        private final ItemStack exemplar;
+        private final int hash;
 
-      private ItemKey(ItemStack var1) {
-         this.exemplar = var1.copyWithCount(1);
-         this.hash = ItemStack.hashItemAndComponents(this.exemplar);
-      }
+        private ItemKey(ItemStack exemplar) {
+            this.exemplar = exemplar.copyWithCount(1);
+            hash = ItemStack.hashItemAndComponents(this.exemplar);
+        }
 
-      @Override
-      public boolean equals(Object var1) {
-         if (this == var1) {
-            return true;
-         } else {
-            if (var1 instanceof FanOutputCapacity.ItemKey var2 && ItemStack.isSameItemSameComponents(this.exemplar, var2.exemplar)) {
-               return true;
-            }
+        @Override
+        public boolean equals(Object other) {
+            return this == other || other instanceof ItemKey key
+                    && ItemStack.isSameItemSameComponents(exemplar, key.exemplar);
+        }
 
-            return false;
-         }
-      }
-
-      @Override
-      public int hashCode() {
-         return this.hash;
-      }
-   }
+        @Override
+        public int hashCode() {
+            return hash;
+        }
+    }
 }

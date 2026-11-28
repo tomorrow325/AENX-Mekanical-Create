@@ -1,32 +1,37 @@
-package io.github.langqi99.aenx_mekanical_create.content;
+package io.github.langqi99.mekanicalcreate.content;
 
 import java.util.List;
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.common.inventory.slot.BasicInventorySlot;
 import mekanism.common.lib.multiblock.MultiblockCache;
-import mekanism.common.lib.multiblock.MultiblockCache.RejectContents;
 
-public final class MekanicalFactoryMultiblockCache extends MultiblockCache<MekanicalFactoryMultiblockData> {
-   public MekanicalFactoryMultiblockCache() {
-   }
+/**
+ * Pads pre-catalyst-core caches before Mekanism performs its index-based sync.
+ * This keeps worlds created with the original 25-slot layout loadable after
+ * the six expandable catalyst slots were appended.
+ */
+public final class MekanicalFactoryMultiblockCache
+        extends MultiblockCache<MekanicalFactoryMultiblockData> {
+    @Override
+    public void sync(MekanicalFactoryMultiblockData data) {
+        padInventory(getInventorySlots(null), data.getInventorySlots(null).size());
+        super.sync(data);
+    }
 
-   public void sync(MekanicalFactoryMultiblockData var1) {
-      padInventory(this.getInventorySlots(null), var1.getInventorySlots(null).size());
-      super.sync(var1);
-   }
+    @Override
+    public void merge(MultiblockCache<MekanicalFactoryMultiblockData> other,
+                      RejectContents rejectContents) {
+        List<IInventorySlot> ownSlots = getInventorySlots(null);
+        List<IInventorySlot> otherSlots = other.getInventorySlots(null);
+        int slotCount = Math.max(ownSlots.size(), otherSlots.size());
+        padInventory(ownSlots, slotCount);
+        padInventory(otherSlots, slotCount);
+        super.merge(other, rejectContents);
+    }
 
-   public void merge(MultiblockCache<MekanicalFactoryMultiblockData> var1, RejectContents var2) {
-      List var3 = this.getInventorySlots(null);
-      List var4 = var1.getInventorySlots(null);
-      int var5 = Math.max(var3.size(), var4.size());
-      padInventory(var3, var5);
-      padInventory(var4, var5);
-      super.merge(var1, var2);
-   }
-
-   private static void padInventory(List<IInventorySlot> var0, int var1) {
-      while (var0.size() < var1) {
-         var0.add(BasicInventorySlot.at(null, 0, 0));
-      }
-   }
+    private static void padInventory(List<IInventorySlot> slots, int slotCount) {
+        while (slots.size() < slotCount) {
+            slots.add(BasicInventorySlot.at(null, 0, 0));
+        }
+    }
 }

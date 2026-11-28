@@ -14,9 +14,6 @@
     },
     "front_led": {
       "parent": "aenx_mekanical_create:block/factory/front_led/lowest"
-    },
-    "shaft_hub": {
-      "parent": "aenx_mekanical_create:block/machine_shaft_hub"
     }
   }
 }

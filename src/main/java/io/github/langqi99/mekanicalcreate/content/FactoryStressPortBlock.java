@@ -1,14 +1,9 @@
-package io.github.langqi99.aenx_mekanical_create.content;
+package io.github.langqi99.mekanicalcreate.content;
 
 import com.simibubi.create.content.kinetics.base.IRotate;
-import io.github.langqi99.aenx_mekanical_create.registry.ModStress;
+import io.github.langqi99.mekanicalcreate.registry.ModStress;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Axis;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.SimpleMenuProvider;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
@@ -20,72 +15,82 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
-import net.minecraft.world.level.block.state.StateDefinition.Builder;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
-import net.minecraft.world.level.block.state.properties.Property;
-import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
+/** Inline network readout retained for worlds that placed the original stress interface. */
 public class FactoryStressPortBlock extends Block implements EntityBlock, IRotate {
-   public static final DirectionProperty FACING = BlockStateProperties.FACING;
+    public static final DirectionProperty FACING = BlockStateProperties.FACING;
 
-   public FactoryStressPortBlock(Properties var1) {
-      super(var1);
-      this.registerDefaultState((BlockState)((BlockState)this.stateDefinition.any()).setValue(FACING, Direction.NORTH));
-   }
+    public FactoryStressPortBlock(Properties properties) {
+        super(properties);
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+    }
 
-   protected void createBlockStateDefinition(Builder<Block, BlockState> var1) {
-      var1.add(new Property[]{FACING});
-   }
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FACING);
+    }
 
-   public BlockState getStateForPlacement(BlockPlaceContext var1) {
-      return (BlockState)this.defaultBlockState().setValue(FACING, var1.getClickedFace());
-   }
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return defaultBlockState().setValue(FACING, context.getClickedFace());
+    }
 
-   public BlockState rotate(BlockState var1, Rotation var2) {
-      return (BlockState)var1.setValue(FACING, var2.rotate((Direction)var1.getValue(FACING)));
-   }
+    @Override
+    public BlockState rotate(BlockState state, Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
 
-   public BlockState mirror(BlockState var1, Mirror var2) {
-      return var1.rotate(var2.getRotation((Direction)var1.getValue(FACING)));
-   }
+    @Override
+    public BlockState mirror(BlockState state, Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
 
-   public boolean hasShaftTowards(LevelReader var1, BlockPos var2, BlockState var3, Direction var4) {
-      return var4 == var3.getValue(FACING);
-   }
+    @Override
+    public boolean hasShaftTowards(LevelReader level, BlockPos pos, BlockState state, Direction side) {
+        return side.getAxis() == state.getValue(FACING).getAxis();
+    }
 
-   public Axis getRotationAxis(BlockState var1) {
-      return ((Direction)var1.getValue(FACING)).getAxis();
-   }
+    @Override
+    public Direction.Axis getRotationAxis(BlockState state) {
+        return state.getValue(FACING).getAxis();
+    }
 
-   public InteractionResult useWithoutItem(BlockState var1, Level var2, BlockPos var3, Player var4, BlockHitResult var5) {
-      if (!var2.isClientSide && var2.getBlockEntity(var3) instanceof FactoryStressPortBlockEntity var6) {
-         var4.openMenu(
-            new SimpleMenuProvider(
-               (var1x, var2x, var3x) -> new MekanicalStressInterfaceMenu(var1x, var2x, var6),
-               Component.translatable("gui.aenx_mekanical_create.stress_interface.title")
-            ),
-            var3
-         );
-      }
+    @Override
+    public net.minecraft.world.InteractionResult useWithoutItem(net.minecraft.world.level.block.state.BlockState state,
+                                                               net.minecraft.world.level.Level level,
+                                                               BlockPos pos,
+                                                               net.minecraft.world.entity.player.Player player,
+                                                               net.minecraft.world.phys.BlockHitResult hit) {
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof FactoryStressPortBlockEntity port) {
+            player.openMenu(new net.minecraft.world.SimpleMenuProvider(
+                    (id, inventory, p) -> new MekanicalStressInterfaceMenu(id, inventory, port),
+                    net.minecraft.network.chat.Component.translatable(
+                            "gui.aenx_mekanical_create.stress_interface.title")), pos);
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+    }
 
-      return InteractionResult.sidedSuccess(var2.isClientSide);
-   }
+    @Nullable
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new FactoryStressPortBlockEntity(pos, state);
+    }
 
-   @Nullable
-   public BlockEntity newBlockEntity(BlockPos var1, BlockState var2) {
-      return new FactoryStressPortBlockEntity(ModStress.stressPortType(), var1, var2);
-   }
-
-   @Nullable
-   public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level var1, BlockState var2, BlockEntityType<T> var3) {
-      return var3 != ModStress.stressPortType() ? null : (var0, var1x, var2x, var3x) -> {
-         if (var3x instanceof FactoryStressPortBlockEntity var4) {
-            var4.tick();
-            var4.serverTick();
-         }
-      };
-   }
+    @Nullable
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state,
+                                                                  BlockEntityType<T> type) {
+        if (type != ModStress.stressPortType()) {
+            return null;
+        }
+        return (tickLevel, pos, tickState, blockEntity) -> {
+            if (blockEntity instanceof FactoryStressPortBlockEntity port) {
+                port.tick();
+            }
+        };
+    }
 }

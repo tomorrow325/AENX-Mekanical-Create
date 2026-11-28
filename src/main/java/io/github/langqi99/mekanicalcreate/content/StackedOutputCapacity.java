@@ -1,158 +1,165 @@
-package io.github.langqi99.aenx_mekanical_create.content;
+package io.github.langqi99.mekanicalcreate.content;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 
+/**
+ * Small game-independent model of a fixed-size stacked item inventory.
+ * Failed reservations are atomic and leave the original contents untouched.
+ */
 final class StackedOutputCapacity<K> {
-   private final int slotCount;
-   private List<StackedOutputCapacity.Stack<K>> contents;
+    private final int slotCount;
+    private List<Stack<K>> contents;
 
-   StackedOutputCapacity(int var1, List<StackedOutputCapacity.Stack<K>> var2) {
-      if (var1 <= 0) {
-         throw new IllegalArgumentException("slotCount must be positive");
-      } else if (var2.size() > var1) {
-         throw new IllegalArgumentException("initial contents exceed slot count");
-      } else {
-         this.slotCount = var1;
-         this.contents = new ArrayList<>(var1);
+    StackedOutputCapacity(int slotCount, List<Stack<K>> initialContents) {
+        if (slotCount <= 0) {
+            throw new IllegalArgumentException("slotCount must be positive");
+        }
+        if (initialContents.size() > slotCount) {
+            throw new IllegalArgumentException("initial contents exceed slot count");
+        }
+        this.slotCount = slotCount;
+        contents = new ArrayList<>(slotCount);
+        for (Stack<K> stack : initialContents) {
+            contents.add(stack.copy());
+        }
+        while (contents.size() < slotCount) {
+            contents.add(Stack.empty());
+        }
+    }
 
-         for (StackedOutputCapacity.Stack var4 : var2) {
-            this.contents.add(var4.copy());
-         }
-
-         while (this.contents.size() < var1) {
-            this.contents.add(StackedOutputCapacity.Stack.empty());
-         }
-      }
-   }
-
-   boolean tryReserve(List<StackedOutputCapacity.Stack<K>> var1) {
-      List var2 = this.snapshot();
-
-      for (StackedOutputCapacity.Stack var4 : var1) {
-         int var5 = var4.count;
-         if (var5 != 0) {
-            for (int var6 = 0; var6 < this.slotCount && var5 > 0; var6++) {
-               StackedOutputCapacity.Stack var7 = (StackedOutputCapacity.Stack)var2.get(var6);
-               if (var7.count != 0 && Objects.equals(var7.key, var4.key)) {
-                  int var8 = Math.min(var7.maxStackSize, var4.maxStackSize);
-                  int var9 = Math.min(var5, Math.max(0, var8 - var7.count));
-                  if (var9 > 0) {
-                     var2.set(var6, var7.withCount(var7.count + var9));
-                     var5 -= var9;
-                  }
-               }
+    boolean tryReserve(List<Stack<K>> results) {
+        List<Stack<K>> candidate = snapshot();
+        for (Stack<K> result : results) {
+            int remaining = result.count;
+            if (remaining == 0) {
+                continue;
             }
-
-            for (int var10 = 0; var10 < this.slotCount && var5 > 0; var10++) {
-               if (((StackedOutputCapacity.Stack)var2.get(var10)).count == 0) {
-                  int var11 = Math.min(var5, var4.maxStackSize);
-                  var2.set(var10, var4.withCount(var11));
-                  var5 -= var11;
-               }
+            for (int slot = 0; slot < slotCount && remaining > 0; slot++) {
+                Stack<K> stored = candidate.get(slot);
+                if (stored.count == 0 || !Objects.equals(stored.key, result.key)) {
+                    continue;
+                }
+                int limit = Math.min(stored.maxStackSize, result.maxStackSize);
+                int accepted = Math.min(remaining, Math.max(0, limit - stored.count));
+                if (accepted > 0) {
+                    candidate.set(slot, stored.withCount(stored.count + accepted));
+                    remaining -= accepted;
+                }
             }
-
-            if (var5 > 0) {
-               return false;
+            for (int slot = 0; slot < slotCount && remaining > 0; slot++) {
+                if (candidate.get(slot).count != 0) {
+                    continue;
+                }
+                int accepted = Math.min(remaining, result.maxStackSize);
+                candidate.set(slot, result.withCount(accepted));
+                remaining -= accepted;
             }
-         }
-      }
+            if (remaining > 0) {
+                return false;
+            }
+        }
+        contents = candidate;
+        return true;
+    }
 
-      this.contents = var2;
-      return true;
-   }
+    /**
+     * Admits one ordered processing unit without conditioning probability
+     * rolls on output capacity.
+     *
+     * <p>Once a batch already contains work, a failed worst-case preflight
+     * stops before invoking {@code roller}. For the first unit only, an exact
+     * roll may be attempted and returned as {@link AdmissionStatus#BLOCKED} so
+     * callers can lock that roll instead of discarding and rerolling it.</p>
+     */
+    <U> Admission<U> admit(List<Stack<K>> possibleResults,
+                           Supplier<RolledOutput<K, U>> roller,
+                           boolean batchAlreadyAccepted) {
+        StackedOutputCapacity<K> possible = copy();
+        if (possible.tryReserve(possibleResults)) {
+            RolledOutput<K, U> rolled = roller.get();
+            // The preflight guarantees every declared chance output could
+            // fit, but only the exact roll occupies capacity for the following
+            // unit. This keeps the batch conservative without wasting space
+            // when an optional byproduct did not roll.
+            StackedOutputCapacity<K> exact = copy();
+            contents = exact.tryReserve(rolled.results)
+                    ? exact.snapshot() : possible.snapshot();
+            return Admission.accepted(rolled.value);
+        }
+        if (batchAlreadyAccepted) {
+            return Admission.stopped();
+        }
+        RolledOutput<K, U> rolled = roller.get();
+        StackedOutputCapacity<K> exact = copy();
+        if (exact.tryReserve(rolled.results)) {
+            contents = exact.snapshot();
+            return Admission.accepted(rolled.value);
+        }
+        return Admission.blocked(rolled.value);
+    }
 
-   <U> StackedOutputCapacity.Admission<U> admit(
-      List<StackedOutputCapacity.Stack<K>> var1, Supplier<StackedOutputCapacity.RolledOutput<K, U>> var2, boolean var3
-   ) {
-      StackedOutputCapacity var4 = this.copy();
-      if (var4.tryReserve(var1)) {
-         StackedOutputCapacity.RolledOutput var7 = (StackedOutputCapacity.RolledOutput)var2.get();
-         StackedOutputCapacity var8 = this.copy();
-         this.contents = var8.tryReserve(var7.results) ? var8.snapshot() : var4.snapshot();
-         return StackedOutputCapacity.Admission.accepted(var7.value);
-      } else if (var3) {
-         return StackedOutputCapacity.Admission.stopped();
-      } else {
-         StackedOutputCapacity.RolledOutput var5 = (StackedOutputCapacity.RolledOutput)var2.get();
-         StackedOutputCapacity var6 = this.copy();
-         if (var6.tryReserve(var5.results)) {
-            this.contents = var6.snapshot();
-            return StackedOutputCapacity.Admission.accepted(var5.value);
-         } else {
-            return StackedOutputCapacity.Admission.blocked(var5.value);
-         }
-      }
-   }
+    StackedOutputCapacity<K> copy() {
+        return new StackedOutputCapacity<>(slotCount, contents);
+    }
 
-   StackedOutputCapacity<K> copy() {
-      return new StackedOutputCapacity<>(this.slotCount, this.contents);
-   }
+    List<Stack<K>> snapshot() {
+        return contents.stream().map(Stack::copy)
+                .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+    }
 
-   List<StackedOutputCapacity.Stack<K>> snapshot() {
-      return this.contents.stream().map(StackedOutputCapacity.Stack::copy).collect(Collectors.toCollection(ArrayList::new));
-   }
+    record Stack<K>(K key, int count, int maxStackSize) {
+        Stack {
+            if (count < 0) {
+                throw new IllegalArgumentException("count cannot be negative");
+            }
+            if (count > 0 && maxStackSize <= 0) {
+                throw new IllegalArgumentException("maxStackSize must be positive");
+            }
+            if (count > 0 && key == null) {
+                throw new IllegalArgumentException("non-empty stack requires a key");
+            }
+        }
 
-   static record Admission<U>(StackedOutputCapacity.AdmissionStatus status, Optional<U> value) {
-      private static <U> StackedOutputCapacity.Admission<U> accepted(U var0) {
-         return new StackedOutputCapacity.Admission<>(StackedOutputCapacity.AdmissionStatus.ACCEPTED, Optional.of((U)var0));
-      }
+        static <K> Stack<K> empty() {
+            return new Stack<>(null, 0, 0);
+        }
 
-      private static <U> StackedOutputCapacity.Admission<U> stopped() {
-         return new StackedOutputCapacity.Admission<>(StackedOutputCapacity.AdmissionStatus.STOPPED, Optional.empty());
-      }
+        private Stack<K> withCount(int value) {
+            return value == 0 ? empty() : new Stack<>(key, value, maxStackSize);
+        }
 
-      private static <U> StackedOutputCapacity.Admission<U> blocked(U var0) {
-         return new StackedOutputCapacity.Admission<>(StackedOutputCapacity.AdmissionStatus.BLOCKED, Optional.of((U)var0));
-      }
-   }
+        private Stack<K> copy() {
+            return new Stack<>(key, count, maxStackSize);
+        }
+    }
 
-   static enum AdmissionStatus {
-      ACCEPTED,
-      STOPPED,
-      BLOCKED;
+    record RolledOutput<K, U>(List<Stack<K>> results, U value) {
+        RolledOutput {
+            results = List.copyOf(results);
+        }
+    }
 
-      private AdmissionStatus() {
-      }
-   }
+    record Admission<U>(AdmissionStatus status, Optional<U> value) {
+        private static <U> Admission<U> accepted(U value) {
+            return new Admission<>(AdmissionStatus.ACCEPTED, Optional.of(value));
+        }
 
-   static record RolledOutput<K, U>(List<StackedOutputCapacity.Stack<K>> results, U value) {
-      RolledOutput(List<StackedOutputCapacity.Stack<K>> results, U value) {
-         results = List.copyOf(results);
-         this.results = results;
-         this.value = (U)value;
-      }
-   }
+        private static <U> Admission<U> stopped() {
+            return new Admission<>(AdmissionStatus.STOPPED, Optional.empty());
+        }
 
-   static record Stack<K>(K key, int count, int maxStackSize) {
-      Stack(K key, int count, int maxStackSize) {
-         if (count < 0) {
-            throw new IllegalArgumentException("count cannot be negative");
-         } else if (count > 0 && maxStackSize <= 0) {
-            throw new IllegalArgumentException("maxStackSize must be positive");
-         } else if (count > 0 && key == null) {
-            throw new IllegalArgumentException("non-empty stack requires a key");
-         } else {
-            this.key = (K)key;
-            this.count = count;
-            this.maxStackSize = maxStackSize;
-         }
-      }
+        private static <U> Admission<U> blocked(U value) {
+            return new Admission<>(AdmissionStatus.BLOCKED, Optional.of(value));
+        }
+    }
 
-      static <K> StackedOutputCapacity.Stack<K> empty() {
-         return new StackedOutputCapacity.Stack<>(null, 0, 0);
-      }
-
-      private StackedOutputCapacity.Stack<K> withCount(int var1) {
-         return var1 == 0 ? empty() : new StackedOutputCapacity.Stack<>(this.key, var1, this.maxStackSize);
-      }
-
-      private StackedOutputCapacity.Stack<K> copy() {
-         return new StackedOutputCapacity.Stack<>(this.key, this.count, this.maxStackSize);
-      }
-   }
+    enum AdmissionStatus {
+        ACCEPTED,
+        STOPPED,
+        BLOCKED
+    }
 }
