@@ -67,10 +67,10 @@ public abstract class GuiSideConfigurationMixin implements StressPageAware {
             return;
         }
         GuiElementInvoker invoker = (GuiElementInvoker) this;
-        // 应力子页签：与原生 updateTabs 相同的布点公式（i<4 左列 -26，否则右列 +宽度），占据下一个空槽。
+        // 应力子页签：排在原生类型页签与 Mekanism 侧配置 tab 的下方（第 index+1 槽，同一布点公式，不重叠）。
         int index = configTabs.size();
         aenx$stressTab = new GuiStressTypeTab(gui, this,
-                x + (index < 4 ? -26 : 156), y + 2 + 28 * (index % 4), index < 4);
+                x + ((index + 1) < 4 ? -26 : 156), y + 2 + 28 * ((index + 1) % 4), (index + 1) < 4);
         invoker.aenx$addChild(aenx$stressTab);
         // 应力面按钮：复用原生 BasicColorButton，坐标与原生立方体面阵完全一致。
         aenx$addFaceButton(invoker, gui, machine, x + 67, y + 46, RelativeSide.TOP);
