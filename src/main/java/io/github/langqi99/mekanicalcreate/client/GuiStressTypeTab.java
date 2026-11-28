@@ -23,7 +23,7 @@ public class GuiStressTypeTab extends GuiInsetElement<Void> {
 
     @Override
     protected void colorTab(GuiGraphics graphics) {
-        MekanismRenderer.color(graphics, 0xFFE0B32E);
+        MekanismRenderer.color(graphics, 0xFFFFFFFF); // 黑白图标不染色
     }
 
     @Override
