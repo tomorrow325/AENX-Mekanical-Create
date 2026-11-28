@@ -94,6 +94,5 @@
   "gui.aenx_mekanical_create.stress_config.warning": "⚠ 应力不足",
   "gui.aenx_mekanical_create.stress_config.warning.no_network": "应力不足：未耦合传动网络",
   "gui.aenx_mekanical_create.stress_config.warning.no_rotation": "应力不足：传动网络未转动（可能过载）",
-  "gui.aenx_mekanical_create.stress_config.select": "点击选择应力输入面（正面为操作面，已锁定）",
   "gui.aenx_mekanical_create.stress_config.face.front.locked": "正面为操作面，已锁定"
 }
