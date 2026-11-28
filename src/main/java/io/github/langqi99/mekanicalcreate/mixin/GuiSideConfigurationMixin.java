@@ -178,7 +178,11 @@ public abstract class GuiSideConfigurationMixin implements StressPageAware {
         graphics.fill(self.getRelativeX() + 3, self.getRelativeY() + 3,
                 self.getRelativeX() + 153, self.getRelativeY() + 17, 0xFFC6C6C6);
         self.drawTitleText(graphics, Component.translatable("gui.aenx_mekanical_create.stress_config.title"), 5);
-        graphics.drawCenteredString(self.font(), Component.translatable("gui.aenx_mekanical_create.stress_config.select"),
-                self.getRelativeX() + 78, self.getRelativeY() + 120, 0xC8C8C8);
+        // 副标题与原生 "Slots" 同款：drawScrollingString 在窗口宽度内滚动，不会溢出边框。
+        // 原生 renderForeground 已画出 "Slots"，先铺底色盖住再画我们的副标题。
+        graphics.fill(self.getRelativeX() + 3, self.getRelativeY() + 115,
+                self.getRelativeX() + 153, self.getRelativeY() + 131, 0xFFC6C6C6);
+        self.drawScrollingString(graphics, Component.translatable("gui.aenx_mekanical_create.stress_config.select"),
+                0, 120, mekanism.client.render.IFancyFontRenderer.TextAlignment.CENTER, self.subheadingTextColor(), 4, false);
     }
 }
