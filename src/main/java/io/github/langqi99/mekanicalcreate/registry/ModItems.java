@@ -19,6 +19,7 @@ public final class ModItems {
                 output.accept(ModBlocks.FLUID_MEKANICAL_FACTORY.asItem());
                 output.accept(ModBlocks.MEKANICAL_FACTORY_CASING.asItem());
                 output.accept(ModBlocks.MEKANICAL_FACTORY_PORT.asItem());
+                output.accept(ModBlocks.MEKANICAL_FACTORY_STRESS_INTERFACE.asItem());
                 output.accept(ModBlocks.MEKANICAL_FACTORY_SPEED_CORE.asItem());
                 output.accept(ModBlocks.MEKANICAL_FACTORY_ENERGY_CORE.asItem());
                 output.accept(ModBlocks.MEKANICAL_FACTORY_FLUID_CORE.asItem());

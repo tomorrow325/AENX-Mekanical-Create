@@ -9,6 +9,8 @@ import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryControllerBloc
 import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryPortBlockEntity;
 import io.github.langqi99.mekanicalcreate.content.MekanicalFactoryUpgradeCoreBlockEntity;
 import io.github.langqi99.mekanicalcreate.content.BlockMekanicalMachine;
+import io.github.langqi99.mekanicalcreate.content.BlockMekanicalStressInterface;
+import io.github.langqi99.mekanicalcreate.content.MekanicalStressInterfaceBlockEntity;
 import io.github.langqi99.mekanicalcreate.content.SimulationChamberBlockEntity;
 import io.github.langqi99.mekanicalcreate.content.ModBlockShapes;
 import mekanism.api.tier.BaseTier;
@@ -109,6 +111,21 @@ public final class ModBlocks {
             BLOCKS.register("mekanical_factory_port",
                     () -> new BlockMekanicalFactoryPort(MEKANICAL_FACTORY_PORT_TYPE,
                             properties -> properties.mapColor(MapColor.METAL)),
+                    (block, properties) -> new ItemBlockTooltip<>(block, true, properties));
+
+    public static final BlockTypeTile<MekanicalStressInterfaceBlockEntity> MEKANICAL_FACTORY_STRESS_INTERFACE_TYPE =
+            BlockTileBuilder
+                    .createBlock(() -> ModBlockEntities.MEKANICAL_FACTORY_STRESS_INTERFACE,
+                            ModLang.DESCRIPTION_MEKANICAL_FACTORY_STRESS_INTERFACE)
+                    .with(new AttributeStateFacing())
+                    .externalMultiblock()
+                    .build();
+
+    public static final BlockRegistryObject<
+            BlockMekanicalStressInterface,
+            ItemBlockTooltip<BlockMekanicalStressInterface>> MEKANICAL_FACTORY_STRESS_INTERFACE =
+            BLOCKS.register("mekanical_factory_stress_interface",
+                    () -> new BlockMekanicalStressInterface(MEKANICAL_FACTORY_STRESS_INTERFACE_TYPE),
                     (block, properties) -> new ItemBlockTooltip<>(block, true, properties));
 
     public static final BlockTypeTile<MekanicalFactoryUpgradeCoreBlockEntity> MEKANICAL_FACTORY_SPEED_CORE_TYPE =

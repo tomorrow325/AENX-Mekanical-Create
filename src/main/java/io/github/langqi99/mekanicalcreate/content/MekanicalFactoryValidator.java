@@ -21,6 +21,7 @@ public final class MekanicalFactoryValidator extends CuboidStructureValidator<Me
 
     private BlockPos controllerPos;
     private boolean foundPort;
+    private final java.util.Set<BlockPos> stressInterfaces = new java.util.LinkedHashSet<>();
     private int speedCores;
     private int energyCores;
     private int fluidCores;
@@ -43,6 +44,9 @@ public final class MekanicalFactoryValidator extends CuboidStructureValidator<Me
             controllerPos = pos.immutable();
         }
         foundPort |= tile instanceof MekanicalFactoryPortBlockEntity;
+        if (tile instanceof MekanicalStressInterfaceBlockEntity) {
+            stressInterfaces.add(pos.immutable());
+        }
         return super.validateFrame(context, pos, state, type, needsFrame);
     }
 
@@ -82,6 +86,10 @@ public final class MekanicalFactoryValidator extends CuboidStructureValidator<Me
         if (state.is(ModBlocks.MEKANICAL_FACTORY_PORT.get())) {
             return CasingType.VALVE;
         }
+        // 应力接口可以替代任意一块结构方块（外墙或玻璃位），因此按阀类处理。
+        if (state.is(ModBlocks.MEKANICAL_FACTORY_STRESS_INTERFACE.get())) {
+            return CasingType.VALVE;
+        }
         if (state.is(ModBlocks.FLUID_MEKANICAL_FACTORY.get())) {
             return CasingType.OTHER;
         }
@@ -99,10 +107,13 @@ public final class MekanicalFactoryValidator extends CuboidStructureValidator<Me
             return FormationResult.fail(Component.translatable(
                     "multiblock.aenx_mekanical_create.invalid.no_port"));
         }
+        // 缺少应力接口不再阻止成形：结构照常保留内部物品与端口功能，
+        // 由 tick 把结构判为"应力门槛不满足"并停止加工。
         // Speed and energy cores have no artificial effect cap; the structure's
         // interior is their natural limit. Fluid and catalyst cores remain
         // effect-capped, but extra copies are still valid internal blocks.
         data.setControllerPos(controllerPos);
+        data.setStressInterfaces(stressInterfaces);
         data.setUpgradeCoreCounts(speedCores, energyCores, fluidCores, catalystCores);
         return FormationResult.SUCCESS;
     }

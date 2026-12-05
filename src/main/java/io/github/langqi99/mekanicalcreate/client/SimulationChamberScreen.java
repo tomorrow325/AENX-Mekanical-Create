@@ -99,17 +99,30 @@ abstract class AbstractSimulationChamberScreen<TILE extends SimulationChamberBlo
                     machine.getActive() ? machine.getEnergyContainer().getEnergyPerTick() : 0)));
             info.add(MekanismLang.NEEDED.translate(EnergyDisplay.of(
                     machine.getEnergyContainer().getNeeded())));
-            // 应力读数并入同一个 tooltip：需求 / 网络容量 / 转速。
+            // 应力读数并入同一个 tooltip：需求 / 网络容量 / 转速；
+            // 处于并联组内时再补一行"组内需求"，让非锚点成员也能看到整组账目。
             info.add(Component.translatable("gui.aenx_mekanical_create.stress_config.demand",
                     machine.clientStressDemandSu()));
             info.add(Component.translatable("gui.aenx_mekanical_create.stress_config.capacity",
                     machine.clientStressSupplySu()));
             info.add(Component.translatable("gui.aenx_mekanical_create.stress_config.rpm",
                     machine.clientStressRpm()));
+            if (machine.isStressParallel()) {
+                info.add(Component.translatable("gui.aenx_mekanical_create.stress_config.group_demand",
+                        machine.clientGroupDemandSu()));
+                if (!machine.clientGroupHasNetwork()) {
+                    info.add(Component.translatable(
+                            "gui.aenx_mekanical_create.stress_config.group_no_network"));
+                }
+            }
             return info;
         }));
-        addRenderableWidget(new StressWarningElement(this, tile,
-                progressX, 55, progressType.getWidth(), progressType.getHeight()));
+        addRenderableWidget(new StressWarningElement(this, progressX, 55,
+                progressType.getWidth(), progressType.getHeight(),
+                tile::clientStressDemandSu,
+                tile::clientStressSupplySu,
+                tile::clientStressRpm,
+                tile::stressStarveCause));
     }
 
     @Override

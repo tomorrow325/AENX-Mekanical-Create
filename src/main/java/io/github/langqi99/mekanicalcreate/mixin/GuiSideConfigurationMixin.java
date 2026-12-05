@@ -6,6 +6,7 @@ import io.github.langqi99.mekanicalcreate.client.StressPageAware;
 import io.github.langqi99.mekanicalcreate.content.BlockMekanicalMachine;
 import io.github.langqi99.mekanicalcreate.content.SimulationChamberBlockEntity;
 import io.github.langqi99.mekanicalcreate.content.StressSocket;
+import io.github.langqi99.mekanicalcreate.network.SetStressParallelPayload;
 import io.github.langqi99.mekanicalcreate.network.SetStressSocketPayload;
 import java.util.ArrayList;
 import java.util.List;
@@ -74,6 +75,10 @@ public abstract class GuiSideConfigurationMixin implements StressPageAware {
     @Unique
     private TooltipToggleButton aenx$clearButton;
 
+    /** 应力页顶部的并联开关按钮（替代原生自动弹出按钮位）。 */
+    @Unique
+    private TooltipToggleButton aenx$parallelButton;
+
     @Unique
     private GuiInnerScreen aenx$stressScreen;
 
@@ -121,12 +126,41 @@ public abstract class GuiSideConfigurationMixin implements StressPageAware {
                 TooltipUtils.create(Component.translatable("gui.aenx_mekanical_create.stress_config.clear_all")));
         aenx$clearButton.visible = false;
         invoker.aenx$addChild(aenx$clearButton);
-        // 顶部状态条：应力页不适用自动弹出，用同坐标同纹理的固定文案实例替换原生那条（逐像素一致）。
+        // 并联开关：占用原生自动弹出按钮的同一坐标与贴图槽位，点击切换本机并联状态。
+        aenx$parallelButton = new TooltipToggleButton(gui, x + 136, y + 6, 14,
+                MekanismUtils.getResource(MekanismUtils.ResourceType.GUI_BUTTON, "auto_eject.png"),
+                machine::isStressParallel,
+                (element, mouseX, mouseY) -> {
+                    aenx$toggleParallel(machine);
+                    return true;
+                },
+                (element, mouseX, mouseY) -> {
+                    aenx$toggleParallel(machine);
+                    return true;
+                },
+                TooltipUtils.create(Component.translatable(
+                        "gui.aenx_mekanical_create.stress_config.parallel.tooltip.on")),
+                TooltipUtils.create(Component.translatable(
+                        "gui.aenx_mekanical_create.stress_config.parallel.tooltip.off")));
+        aenx$parallelButton.visible = false;
+        invoker.aenx$addChild(aenx$parallelButton);
+        // 顶部状态条：应力页不适用自动弹出，用同坐标同纹理的实例显示并联状态，逐像素一致。
         aenx$stressScreen = new GuiInnerScreen(gui, x + 38, y + 25, 80, 12,
-                () -> java.util.List.of(mekanism.common.MekanismLang.NO_EJECT.translate()))
-                .tooltip(() -> java.util.List.of(mekanism.common.MekanismLang.CANT_EJECT_TOOLTIP.translate()));
+                () -> java.util.List.of(Component.translatable(machine.isStressParallel()
+                        ? "gui.aenx_mekanical_create.stress_config.parallel.status.on"
+                        : "gui.aenx_mekanical_create.stress_config.parallel.status.off",
+                        Math.max(1, machine.clientGroupSize()))))
+                .tooltip(() -> java.util.List.of(Component.translatable(machine.isStressParallel()
+                        ? "gui.aenx_mekanical_create.stress_config.parallel.status.tooltip.on"
+                        : "gui.aenx_mekanical_create.stress_config.parallel.status.tooltip.off")));
         aenx$stressScreen.visible = false;
         invoker.aenx$addChild(aenx$stressScreen);
+    }
+
+    @Unique
+    private void aenx$toggleParallel(SimulationChamberBlockEntity machine) {
+        PacketDistributor.sendToServer(new SetStressParallelPayload(
+                machine.getBlockPos(), !machine.isStressParallel()));
     }
 
     @Unique
@@ -163,11 +197,14 @@ public abstract class GuiSideConfigurationMixin implements StressPageAware {
         if (aenx$stressScreen != null) {
             aenx$stressScreen.visible = on;
         }
-        // 自动弹出按钮：保留位置不隐藏，应力页仅灰化。
-        ejectButton.visible = true;
-        ejectButton.active = !on;
+        // 自动弹出按钮：应力页隐藏，由同坐标的并联开关按钮接管。
+        ejectButton.visible = !on;
+        ejectButton.active = true;
         if (!on) {
             updateTabs(); // 原生重算：恢复 active = config.canEject()
+        }
+        if (aenx$parallelButton != null) {
+            aenx$parallelButton.visible = on;
         }
         for (GuiStressFaceButton button : aenx$pageButtons) {
             button.visible = on;

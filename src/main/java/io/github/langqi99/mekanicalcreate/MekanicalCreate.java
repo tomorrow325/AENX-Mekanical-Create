@@ -24,6 +24,7 @@ import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import io.github.langqi99.mekanicalcreate.network.SetStressParallelPayload;
 import io.github.langqi99.mekanicalcreate.network.SetStressSocketPayload;
 import org.slf4j.Logger;
 
@@ -46,6 +47,8 @@ public final class MekanicalCreate {
             PayloadRegistrar registrar = event.registrar("1");
             registrar.playToServer(SetStressSocketPayload.TYPE, SetStressSocketPayload.STREAM_CODEC,
                     SetStressSocketPayload::handle);
+            registrar.playToServer(SetStressParallelPayload.TYPE, SetStressParallelPayload.STREAM_CODEC,
+                    SetStressParallelPayload::handle);
         });
         NeoForge.EVENT_BUS.addListener(this::onDatapackSync);
         NeoForge.EVENT_BUS.addListener(this::registerCommands);

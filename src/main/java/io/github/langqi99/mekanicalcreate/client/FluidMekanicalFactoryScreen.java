@@ -82,7 +82,25 @@ public final class FluidMekanicalFactoryScreen extends GuiMekanismTile<
                 MekanismLang.USING.translate(EnergyDisplay.of(
                         tile.getActive() ? tile.getEnergyPerTick() : 0)),
                 MekanismLang.NEEDED.translate(EnergyDisplay.of(
-                        tile.getEnergyContainer().getNeeded())))));
+                        tile.getEnergyContainer().getNeeded())),
+                Component.translatable("gui.aenx_mekanical_create.stress_config.multiblock.demand",
+                        tile.getStressDemandSu()),
+                Component.translatable("gui.aenx_mekanical_create.stress_config.multiblock.capacity",
+                        tile.getStressCapacitySu()),
+                Component.translatable("gui.aenx_mekanical_create.stress_config.multiblock.rpm",
+                        tile.getStressRpm()))));
+        addRenderableWidget(new StressWarningElement(this,
+                MekanicalFactoryGuiLayout.progressX(tankCount, catalystSlotCount),
+                MekanicalFactoryGuiLayout.PROGRESS_Y,
+                ProgressType.SMALL_RIGHT.getWidth(), ProgressType.SMALL_RIGHT.getHeight(),
+                tile::getStressDemandSu, tile::getStressCapacitySu,
+                tile::getStressRpm, tile::isStressStarved,
+                () -> Component.translatable(switch (tile.stressStarveCause()) {
+                    case NO_INTERFACE -> "gui.aenx_mekanical_create.stress_config.multiblock.warning.no_interface";
+                    case NO_NETWORK -> "gui.aenx_mekanical_create.stress_config.multiblock.warning.no_network";
+                    case NO_ROTATION -> "gui.aenx_mekanical_create.stress_config.multiblock.warning.no_rotation";
+                    case NONE -> "gui.aenx_mekanical_create.stress_config.warning";
+                })));
     }
 
     @Override

@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "aenx_mekanical_create:block/mekanical_factory_stress_interface" },
+    "facing=east": { "model": "aenx_mekanical_create:block/mekanical_factory_stress_interface", "y": 90 },
+    "facing=south": { "model": "aenx_mekanical_create:block/mekanical_factory_stress_interface", "y": 180 },
+    "facing=west": { "model": "aenx_mekanical_create:block/mekanical_factory_stress_interface", "y": 270 }
+  }
+}

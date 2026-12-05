@@ -10,7 +10,8 @@ public enum ModLang implements ILangEntry {
     DESCRIPTION_MEKANICAL_FACTORY_SPEED_CORE("description.aenx_mekanical_create.mekanical_factory_speed_core"),
     DESCRIPTION_MEKANICAL_FACTORY_ENERGY_CORE("description.aenx_mekanical_create.mekanical_factory_energy_core"),
     DESCRIPTION_MEKANICAL_FACTORY_FLUID_CORE("description.aenx_mekanical_create.mekanical_factory_fluid_core"),
-    DESCRIPTION_MEKANICAL_FACTORY_CATALYST_CORE("description.aenx_mekanical_create.mekanical_factory_catalyst_core");
+    DESCRIPTION_MEKANICAL_FACTORY_CATALYST_CORE("description.aenx_mekanical_create.mekanical_factory_catalyst_core"),
+    DESCRIPTION_MEKANICAL_FACTORY_STRESS_INTERFACE("description.aenx_mekanical_create.mekanical_factory_stress_interface");
 
     private final String translationKey;
 

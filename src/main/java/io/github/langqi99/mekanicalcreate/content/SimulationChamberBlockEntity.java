@@ -76,6 +76,10 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
     private static final long BASE_ENERGY_CAPACITY = 100_000L;
     private static final long BASE_ENERGY_USAGE = 100L;
     private static final int DEFAULT_DURATION = 100;
+    /** 并联组解析的限流间隔（tick）。 */
+    private static final int GROUP_RECOMPUTE_INTERVAL = 5;
+    /** Parallel switch NBT key, shared with the upgrade snapshot. */
+    private static final String PARALLEL_TAG = "StressParallel";
 
     private MachineEnergyContainer<SimulationChamberBlockEntity> energyContainer;
     private EnergyInventorySlot energySlot;
@@ -98,6 +102,25 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
     private long syncedStressSupply;
     private long syncedStressDemand;
     private int syncedStressRpm;
+    /** 并联开关：组内只由锚点向网络计费，非锚点沿用锚点的转速与效率。 */
+    private boolean parallel;
+    /** 组解析限流计时器：每 {@link #GROUP_RECOMPUTE_INTERVAL} tick 重建一次。 */
+    private int groupRecomputeTimer;
+    /** 本次组解析得到的成员数（含自身）。 */
+    private int groupSize;
+    /** 组内成员需求之和（SU）。 */
+    private long groupDemand;
+    /** 组内当前选出的锚点机；无候选、或未开启并联时为 null。 */
+    @Nullable
+    private SimulationChamberBlockEntity groupAnchor;
+    /** 缓存的组成员（由 BFS 限流重建）。 */
+    private List<SimulationChamberBlockEntity> groupMembers = List.of();
+    /** 客户端镜像：组内成员数、整组需求与组内是否有网络。 */
+    private int syncedGroupSize;
+    private long syncedGroupDemand;
+    private boolean syncedGroupHasNetwork;
+    /** 本机对组的应力贡献（有加工任务时为自身需求，否则为 0）。 */
+    private long ownDemandForGroup;
     private boolean planDirty = true;
     private boolean schedulingNeeded = true;
     private long observedRecipeEpoch = SimulationRecipeResolver.cacheEpoch();
@@ -298,8 +321,20 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
         }
 
         Level level = getLevel();
-        if (level == null || !canFunction()) {
+        if (level == null) {
             shaft.setDemand(0);
+            runningLaneCount = 0;
+            energyStarved = false;
+            stressStarved = false;
+            stressStarveCause = StressStarveCause.NONE;
+            setActive(false);
+            return sendUpdatePacket;
+        }
+
+        refreshGroup(level);
+        if (!canFunction()) {
+            ownDemandForGroup = 0;
+            updateGroupDemandAndReport();
             runningLaneCount = 0;
             energyStarved = false;
             stressStarved = false;
@@ -348,9 +383,10 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
 
         syncedStressDemand = requiredStressSu();
         boolean hasWork = lanes.stream().anyMatch(lane -> lane.plan != null);
-        shaft.setDemand(hasWork ? syncedStressDemand : 0);
+        ownDemandForGroup = hasWork ? syncedStressDemand : 0L;
+        updateGroupDemandAndReport();
         syncedStressSupply = shaft.supplySu();
-        syncedStressRpm = (int) Math.round(Math.abs(shaft.getSpeed()));
+        syncedStressRpm = (int) Math.round(Math.abs(shaft.groupSpeed()));
         boolean didWork = hasWork && processLanes();
         if (!hasWork) {
             stressStarved = false;
@@ -364,6 +400,120 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
             markForSave();
         }
         return sendUpdatePacket;
+    }
+
+    /**
+     * 每 {@link #GROUP_RECOMPUTE_INTERVAL} tick 重建一次并联组，并选出锚点。
+     * <p>锚点判据由 {@link StressSourceElection} 统一给出：只把"已接轴且已入网"的成员当候选，
+     * 因此只有真正能向网络计费的机器才会成为锚点。锚点变化会立刻重传播两边的轴，
+     * 让旧锚点释放需求、新锚点接管整组计费。</p>
+     */
+    private void refreshGroup(Level level) {
+        if (!parallel) {
+            if (groupSize != 0 || groupAnchor != null) {
+                groupMembers = List.of();
+                groupSize = 0;
+                SimulationChamberBlockEntity previousAnchor = groupAnchor;
+                groupAnchor = null;
+                rebindGroupAnchors(previousAnchor);
+            }
+            return;
+        }
+        if (groupRecomputeTimer > 0) {
+            groupRecomputeTimer--;
+            return;
+        }
+        groupRecomputeTimer = GROUP_RECOMPUTE_INTERVAL;
+        groupMembers = ParallelStressGroup.collect(level, getBlockPos());
+        groupSize = groupMembers.size();
+        SimulationChamberBlockEntity previousAnchor = groupAnchor;
+        groupAnchor = electGroupAnchor();
+        if (previousAnchor != groupAnchor) {
+            rebindGroupAnchors(previousAnchor);
+        }
+    }
+
+    /** 选出组内锚点：候选是"本机已接轴并已入网"的成员，判据见 {@link StressSourceElection}。 */
+    @Nullable
+    private SimulationChamberBlockEntity electGroupAnchor() {
+        List<StressSourceElection.Candidate> candidates = new ArrayList<>();
+        List<SimulationChamberBlockEntity> owners = new ArrayList<>();
+        for (SimulationChamberBlockEntity member : groupMembers) {
+            StressSourceElection.Candidate candidate =
+                    StressSourceElection.of(member.getBlockPos(), member.shaft);
+            if (candidate != null) {
+                candidates.add(candidate);
+                owners.add(member);
+            }
+        }
+        return StressSourceElection.elect(candidates)
+                .map(winner -> owners.get(candidates.indexOf(winner)))
+                .orElse(null);
+    }
+
+    /**
+     * 锚点变化后重绑定成员：旧锚点清零自身需求，新锚点与其余成员指向新锚点。
+     * <p>组内成员需求在各自 tick 中汇总，因此这里只负责改指向，不需要跨方块实体写需求。</p>
+     */
+    private void rebindGroupAnchors(@Nullable SimulationChamberBlockEntity previousAnchor) {
+        if (previousAnchor != null && previousAnchor != this) {
+            previousAnchor.shaft.setDemand(0);
+        }
+        MachineShaft anchorShaft = groupAnchor == null ? null : groupAnchor.shaft;
+        for (SimulationChamberBlockEntity member : groupMembers) {
+            member.shaft.setGroupAnchor(member == groupAnchor ? null : anchorShaft);
+            if (member != groupAnchor) {
+                member.shaft.setDemand(0);
+            }
+        }
+        shaft.setGroupAnchor(groupAnchor == null || groupAnchor == this ? null : anchorShaft);
+    }
+
+    /**
+     * 汇总组内需求并上报：开启并联时只有锚点向自己的 Create 网络报"整组需求"，
+     * 非锚点报 0；未开启并联时按单机行为上报自身需求。
+     */
+    private void updateGroupDemandAndReport() {
+        if (!parallel) {
+            shaft.setGroupAnchor(null);
+            groupSize = 0;
+            groupDemand = ownDemandForGroup;
+            shaft.setDemand(ownDemandForGroup);
+            syncGroupState();
+            return;
+        }
+        if (groupSize <= 0) {
+            // 尚未走到组解析（或处于未加载帧）：保守地按单机上报，下一 tick 会修正。
+            groupSize = 1;
+        }
+        long sum = 0;
+        boolean anyNetwork = false;
+        for (SimulationChamberBlockEntity member : groupMembers) {
+            sum = saturatingAdd(sum, member.ownDemandForGroup);
+            anyNetwork |= member.shaft.hasNetwork();
+        }
+        if (groupMembers.isEmpty()) {
+            sum = ownDemandForGroup;
+            anyNetwork = shaft.hasNetwork();
+        }
+        groupDemand = sum;
+        boolean anchor = groupAnchor == this;
+        shaft.reportInGroup(sum, anchor);
+        syncGroupState();
+    }
+
+    /** 把组状态同步到客户端镜像字段。 */
+    private void syncGroupState() {
+        int size = parallel ? groupSize : 0;
+        boolean hasNetwork = groupAnchor != null
+                ? groupAnchor.shaft.hasNetwork()
+                : shaft.hasNetwork();
+        if (syncedGroupSize != size || syncedGroupDemand != groupDemand
+                || syncedGroupHasNetwork != hasNetwork) {
+            syncedGroupSize = size;
+            syncedGroupDemand = groupDemand;
+            syncedGroupHasNetwork = hasNetwork;
+        }
     }
 
     private void ensureLaneCount() {
@@ -484,7 +634,9 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
         }
         // Create stress gate. While the network is missing, not turning, or
         // overstressed, lanes freeze with their progress intact: no inputs are
-        // consumed and no energy is drawn.
+        // consumed and no energy is drawn. In a parallel group the gate and the
+        // cause both follow the elected anchor, so every member stops for the
+        // same reason.
         if (!shaft.canRun()) {
             for (LaneState lane : lanes) {
                 if (lane.plan != null) {
@@ -493,7 +645,8 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
             }
             energyContainer.setEnergyPerTick(adjustedIdleEnergyUsage());
             stressStarved = true;
-            stressStarveCause = shaft.hasNetwork() ? StressStarveCause.NO_ROTATION : StressStarveCause.NO_NETWORK;
+            stressStarveCause = shaft.groupHasNetwork()
+                    ? StressStarveCause.NO_ROTATION : StressStarveCause.NO_NETWORK;
             energyStarved = false;
             return false;
         }
@@ -839,6 +992,46 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
         return stressStarveCause;
     }
 
+    /** 并联开关当前状态。 */
+    public boolean isStressParallel() {
+        return parallel;
+    }
+
+    /**
+     * 设置并联开关。仅供服务端调用（网络包处理器校验距离与方块类型后写入）。
+     * <p>开关变化会重建组关系，因此立刻清空组锚点并等待下一次组解析收敛。</p>
+     */
+    public void setStressParallel(boolean parallel) {
+        if (this.parallel == parallel) {
+            return;
+        }
+        this.parallel = parallel;
+        groupAnchor = null;
+        groupSize = parallel ? 1 : 0;
+        groupRecomputeTimer = 0;
+        shaft.setGroupAnchor(null);
+        markForSave();
+        if (getLevel() != null) {
+            // 开关改变组的连通性：两侧成员必须重新解析。
+            sendUpdatePacket();
+        }
+    }
+
+    /** 客户端可读的并联组内成员数（未开启并联时为 0，开启但独自一台时为 1）。 */
+    public int clientGroupSize() {
+        return syncedGroupSize;
+    }
+
+    /** 客户端可读的"组内是否至少有一台成员接入传动网络"。 */
+    public boolean clientGroupHasNetwork() {
+        return syncedGroupHasNetwork;
+    }
+
+    /** 客户端可读的整组应力需求（非锚点成员也显示这个值）。 */
+    public long clientGroupDemandSu() {
+        return syncedGroupDemand;
+    }
+
     /** Stress this machine currently needs, in Create SU. */
     public long requiredStressSu() {
         if (!MekanicalConfig.stressRequirementEnabled()) {
@@ -881,6 +1074,11 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
         container.track(SyncableInt.create(() -> syncedStressRpm, value -> syncedStressRpm = value));
         container.track(SyncableInt.create(() -> stressStarveCause.ordinal(),
                 value -> stressStarveCause = StressStarveCause.byOrdinal(value)));
+        container.track(SyncableBoolean.create(() -> parallel, value -> parallel = value));
+        container.track(SyncableInt.create(() -> syncedGroupSize, value -> syncedGroupSize = value));
+        container.track(SyncableLong.create(() -> syncedGroupDemand, value -> syncedGroupDemand = value));
+        container.track(SyncableBoolean.create(() -> syncedGroupHasNetwork,
+                value -> syncedGroupHasNetwork = value));
         container.track(SyncableLong.create(energyContainer::getEnergyPerTick,
                 energyContainer::setEnergyPerTick));
     }
@@ -952,12 +1150,14 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
     public CompoundTag getReducedUpdateTag(HolderLookup.Provider provider) {
         CompoundTag tag = super.getReducedUpdateTag(provider);
         shaft.saveToMachine(tag, provider, true);
+        tag.putBoolean(PARALLEL_TAG, parallel);
         return tag;
     }
 
     @Override
     public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider provider) {
         super.handleUpdateTag(tag, provider);
+        parallel = tag.getBoolean(PARALLEL_TAG);
         shaft.loadFromMachine(tag, provider, true);
     }
 
@@ -966,6 +1166,7 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
         super.saveAdditional(tag, provider);
         tag.putInt("Progress", progress);
         tag.putInt("Duration", duration);
+        tag.putBoolean(PARALLEL_TAG, parallel);
         RecipeRoundRobinNbt.write(tag, roundRobinState);
         shaft.saveToMachine(tag, provider, false);
     }
@@ -974,6 +1175,7 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider provider) {
         super.loadAdditional(tag, provider);
         RecipeRoundRobinNbt.read(tag, roundRobinState);
+        parallel = tag.getBoolean(PARALLEL_TAG);
         shaft.loadFromMachine(tag, provider, false);
         // Active plans are deliberately ephemeral. Re-resolve after a reload so a
         // datapack recipe change can never finish an old operation.
@@ -983,6 +1185,12 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
         activeLaneCount = 0;
         runningLaneCount = 0;
         energyStarved = false;
+        groupRecomputeTimer = 0;
+        groupMembers = List.of();
+        groupSize = 0;
+        groupDemand = 0;
+        groupAnchor = null;
+        shaft.setGroupAnchor(null);
         planDirty = true;
         schedulingNeeded = true;
         lookupThrottle.clear();
@@ -1007,7 +1215,8 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
             storedFluids.addAll(outputFluidTanks);
         }
         return new SimulationChamberUpgradeData(provider, redstone, getControlType(), energyContainer,
-                new int[]{progress}, energySlot, storedInputs, storedOutputs, storedFluids, getComponents());
+                new int[]{progress}, energySlot, storedInputs, storedOutputs, storedFluids, getComponents(),
+                parallel);
     }
 
     @Override
@@ -1021,6 +1230,13 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
             return;
         }
         restoreCommonUpgradeData(provider, data);
+        parallel = data.parallel;
+        groupRecomputeTimer = 0;
+        groupMembers = List.of();
+        groupSize = 0;
+        groupDemand = 0;
+        groupAnchor = null;
+        shaft.setGroupAnchor(null);
         if (supportsFluids()) {
             fluidContainerSlot.deserializeNBT(provider, data.inputSlotData.get(INPUT_COUNT + 2));
             fluidContainerOutputSlot.deserializeNBT(provider, data.outputSlotData.get(OUTPUT_COUNT));

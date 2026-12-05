@@ -140,6 +140,11 @@ dependencies {
     // Mekanism supplies the power/logistics ecosystem this addon is designed for.
     implementation "mekanism:Mekanism:${mekanism_version}"
 
+    // Mekanism's @ContainerSync scanner reflects optional module fields at startup.
+    // Load Generators in dev runs so the scanner can resolve ReactorInventorySlot
+    // and register the dynamic energy/progress fields used by multiblock screens.
+    localRuntime "mekanism:Mekanism:${mekanism_version}:generators"
+
     // JEI is optional for players, but available in development for recipe-integration testing.
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"

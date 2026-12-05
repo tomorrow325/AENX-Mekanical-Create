@@ -23,15 +23,18 @@ final class SimulationChamberUpgradeData extends MachineUpgradeData {
     final List<CompoundTag> inputSlotData;
     final List<CompoundTag> outputSlotData;
     final List<FluidStack> fluids;
+    /** 并联开关随升级一起搬运，避免升级/拆装后玩家需要重新设置。 */
+    final boolean parallel;
 
     SimulationChamberUpgradeData(HolderLookup.Provider provider, boolean redstone,
                                  RedstoneControl controlType, IEnergyContainer energyContainer,
                                  int[] progress, EnergyInventorySlot energySlot,
                                  List<IInventorySlot> inputSlots, List<IInventorySlot> outputSlots,
                                  List<IExtendedFluidTank> fluidTanks,
-                                 List<ITileComponent> components) {
+                                 List<ITileComponent> components, boolean parallel) {
         super(provider, redstone, controlType, energyContainer, progress, energySlot,
                 inputSlots, outputSlots, false, components);
+        this.parallel = parallel;
         storedEnergy = energyContainer.getEnergy();
         energySlotData = energySlot.serializeNBT(provider).copy();
         inputSlotData = inputSlots.stream()
