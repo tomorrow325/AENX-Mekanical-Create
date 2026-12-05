@@ -3,7 +3,7 @@
 AENX 团队维护的 Mekanical Create 分支。源码基于 [Maixr/Mekanical-Create](https://github.com/Maixr/Mekanical-Create) 的 `feat/stress-system-0.3.0` 分支（与原作 [LangQi99/Mekanical-Create](https://github.com/LangQi99/Mekanical-Create) `v0.3.0` 版本线一致），在其基础上直接修改开发。项目初期曾反编译 0.3.0 特供构建 jar 用于比对验证，最终采用上游源码作为基准。
 
 - **modid**：`aenx_mekanical_create`（原 `mekanicalcreate`）
-- **版本**：0.3.0（对应原作 v0.3.0 版本线）
+- **版本**：0.4.0（新增并联应力组与多方块应力接口）
 - **平台**：Minecraft 1.21.1 · NeoForge
 - **协议**：MIT（继承原作协议，见 [LICENSE](LICENSE)、[NOTICE.md](NOTICE.md)）
 - **作者**：MemoryTomorrow（tomorrow325）、Maixr · 原作：LangQi99
