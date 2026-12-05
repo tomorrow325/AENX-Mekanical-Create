@@ -46,6 +46,7 @@ public final class FactoryUpgradeGameTests {
                 slots.get(output + 18).setStack(new ItemStack(Items.STRUCTURE_VOID, output + 11));
             }
             original.getEnergyContainer().setEnergy(12_345);
+            original.setStressParallel(true);
             original.getComponent().addUpgrades(Upgrade.SPEED, 3);
             original.getComponent().addUpgrades(Upgrade.ENERGY, 2);
 
@@ -96,6 +97,8 @@ public final class FactoryUpgradeGameTests {
                         "factory installer lost installed upgrades");
                 helper.assertValueEqual(upgraded.getComponent().getUpgrades(Upgrade.ENERGY), 2,
                         "factory installer lost installed energy upgrades");
+                helper.assertTrue(upgraded.isStressParallel(),
+                        "factory installer lost the parallel stress switch");
             }
             helper.succeed();
         });
@@ -112,6 +115,7 @@ public final class FactoryUpgradeGameTests {
             oldSlots.get(2).setStack(new ItemStack(Items.DIAMOND, 23));
             oldSlots.get(18).setStack(new ItemStack(Items.EMERALD, 17));
             original.getEnergyContainer().setEnergy(54_321);
+            original.setStressParallel(true);
 
             IUpgradeData snapshot = original.getUpgradeData(helper.getLevel().registryAccess());
             for (mekanism.api.inventory.IInventorySlot slot : oldSlots) {
@@ -134,6 +138,8 @@ public final class FactoryUpgradeGameTests {
                     "upgrade snapshot retained a live reference to the old output slot");
             helper.assertValueEqual(upgraded.getEnergyContainer().getEnergy(), 54_321L,
                     "upgrade snapshot retained a live reference to the old energy container");
+            helper.assertTrue(upgraded.isStressParallel(),
+                    "upgrade snapshot lost the parallel stress switch");
             helper.succeed();
         });
     }

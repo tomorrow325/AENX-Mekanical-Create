@@ -11,6 +11,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -21,6 +22,12 @@ public final class MachineShaft extends KineticBlockEntity {
     private final TileEntityMekanism machine;
     private long demand;
     private boolean changingConnections;
+    /**
+     * 并联组内唯一的入网轴（非锚点成员指向锚点机的轴；锚点与单机为 null）。
+     * 非锚点自身不向任何网络计费，运行状态与效率全部读这一根轴。
+     */
+    @Nullable
+    private MachineShaft groupAnchor;
 
     public MachineShaft(TileEntityMekanism machine) {
         super(machine.getType(), machine.getBlockPos(), machine.getBlockState());
@@ -101,25 +108,95 @@ public final class MachineShaft extends KineticBlockEntity {
         notifyUpdate();
     }
 
+    /**
+     * 并联组模式下上报需求：只有锚点机把自己的轴挂进 Create 网络并报整组需求，
+     * 非锚点机一律报 0，从而避免同一批负载被重复计费。
+     */
+    public void reportInGroup(long groupDemand, boolean anchor) {
+        setDemand(anchor ? groupDemand : 0L);
+    }
+
+    /** 非锚点成员指向组内锚点机的轴；锚点或单机为 null。 */
+    public void setGroupAnchor(@Nullable MachineShaft anchor) {
+        if (groupAnchor == anchor) {
+            return;
+        }
+        groupAnchor = anchor;
+        notifyUpdate();
+    }
+
+    @Nullable
+    public MachineShaft groupAnchor() {
+        return groupAnchor;
+    }
+
+    /** 当前生效的轴：非锚点成员读锚点的轴，其余读自身。 */
+    private MachineShaft effective() {
+        return groupAnchor == null ? this : groupAnchor;
+    }
+
     /** 当前应力需求（SU）。客户端经方块实体的更新标签同步。 */
     public long demand() {
         return demand;
     }
 
     public boolean canRun() {
-        return !MekanicalConfig.stressRequirementEnabled() || hasNetwork() && getSpeed() != 0;
+        if (!MekanicalConfig.stressRequirementEnabled()) {
+            return true;
+        }
+        MachineShaft source = effective();
+        return source.hasNetwork() && source.getSpeed() != 0;
     }
 
     public long supplySu() {
-        return hasNetwork() ? (long) capacity : 0L;
+        MachineShaft source = effective();
+        return source.hasNetwork() ? (long) source.capacity : 0L;
     }
 
     public double workRate() {
         if (!MekanicalConfig.stressRequirementEnabled()) {
             return 1.0;
         }
-        double rate = StressDemand.speedFactor(getSpeed());
-        return stress > 0 && capacity >= stress * 1.5D ? rate * 2.0 : rate;
+        MachineShaft source = effective();
+        double rate = StressDemand.speedFactor(source.getSpeed());
+        return source.stress > 0 && source.capacity >= source.stress * 1.5D ? rate * 2.0 : rate;
+    }
+
+    /** 组内共享的工作转速（RPM），非锚点成员取锚点的网络转速。 */
+    public float groupSpeed() {
+        return effective().getSpeed();
+    }
+
+    /** 组内共享的工作转速绝对值，用于锚点选举与界面读数。 */
+    public double groupRpm() {
+        return Math.abs(effective().getTheoreticalSpeed());
+    }
+
+    /** 自身轴的转速绝对值（不看组锚点），锚点选举用。 */
+    public double ownRpm() {
+        return Math.abs(getTheoreticalSpeed());
+    }
+
+    /** 自身轴的网络容量（SU），锚点选举用。 */
+    public long ownCapacitySu() {
+        return hasNetwork() ? (long) capacity : 0L;
+    }
+
+    /** 组内共享的网络应力容量（SU），用于锚点选举与界面读数。 */
+    public long networkCapacitySu() {
+        MachineShaft source = effective();
+        return source.hasNetwork() ? (long) source.capacity : 0L;
+    }
+
+    /** 组内共享的网络是否转动。 */
+    public boolean groupHasRotation() {
+        MachineShaft source = effective();
+        return source.hasNetwork() && source.getSpeed() != 0;
+    }
+
+    /** 组内是否至少有一台成员接入了传动网络。 */
+    public boolean groupHasNetwork() {
+        return effective().hasNetwork();
     }
 
     @Override

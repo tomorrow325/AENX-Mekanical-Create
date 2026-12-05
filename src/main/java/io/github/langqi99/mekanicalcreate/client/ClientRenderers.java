@@ -30,7 +30,7 @@ public final class ClientRenderers {
                 MachineShaftHubRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.ULTIMATE_MEKANICAL_FACTORY.get(),
                 MachineShaftHubRenderer::new);
-        event.registerBlockEntityRenderer(ModBlockEntities.FLUID_MEKANICAL_FACTORY.get(),
+        event.registerBlockEntityRenderer(ModBlockEntities.MEKANICAL_FACTORY_STRESS_INTERFACE.get(),
                 MachineShaftHubRenderer::new);
     }
 }

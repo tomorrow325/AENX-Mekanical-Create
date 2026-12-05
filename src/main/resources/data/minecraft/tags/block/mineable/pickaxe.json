@@ -5,6 +5,7 @@
     "aenx_mekanical_create:fluid_mekanical_factory",
     "aenx_mekanical_create:mekanical_factory_casing",
     "aenx_mekanical_create:mekanical_factory_port",
+    "aenx_mekanical_create:mekanical_factory_stress_interface",
     "aenx_mekanical_create:mekanical_factory_speed_core",
     "aenx_mekanical_create:mekanical_factory_energy_core",
     "aenx_mekanical_create:mekanical_factory_fluid_core",

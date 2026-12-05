@@ -4,7 +4,9 @@ import io.github.langqi99.mekanicalcreate.MekanicalConfig;
 import io.github.langqi99.mekanicalcreate.content.SimulationRecipeResolver.ExecutionPlan;
 import io.github.langqi99.mekanicalcreate.registry.ModBlocks;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.IntSupplier;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
@@ -103,6 +105,23 @@ public final class MekanicalFactoryMultiblockData extends MultiblockData {
     private int fluidCoreCount;
     @ContainerSync
     private int catalystCoreCount;
+
+    /** 结构内的应力接口位点（成形时由 validator 收集，不持久化）。 */
+    private Set<BlockPos> stressInterfaces = new LinkedHashSet<>();
+    /** 当前当选、负责上报整结构需求的接口；无接口或未接网时为 null。 */
+    @Nullable
+    private BlockPos electedStressInterface;
+    /** 客户端读数：结构需求 / 网络容量 / 转速 / 应力不足成因。 */
+    @ContainerSync
+    private long clientStressDemand;
+    @ContainerSync
+    private long clientStressCapacity;
+    @ContainerSync
+    private int clientStressRpm;
+    @ContainerSync
+    private int clientStressCauseOrdinal;
+    /** 服务端侧最近一次判定的应力不足成因（客户端读 ordinal 镜像）。 */
+    private StressStarveCause stressStarveCause = StressStarveCause.NONE;
 
     private boolean planDirty = true;
     private long observedRecipeEpoch = SimulationRecipeResolver.cacheEpoch();
@@ -235,25 +254,119 @@ public final class MekanicalFactoryMultiblockData extends MultiblockData {
         energySlot.fillContainerOrConvert();
         fluidContainerSlot.handleContainer(fluidContainerOutputSlot);
 
-        MachineShaft shaft = controllerShaft(level);
+        MachineShaft shaft = electedStressShaft(level);
         if (!prepareWork(level)) {
-            if (shaft != null) {
-                shaft.setDemand(0);
-            }
+            releaseStressInterfaces();
+            stressStarveCause = StressStarveCause.NONE;
+            syncStressReadouts(shaft);
             return setIdle(needsPacket);
         }
 
-        if (shaft != null) {
-            shaft.setDemand(requiredStressSu());
-        }
-        if (MekanicalConfig.stressRequirementEnabled() && (shaft == null || !shaft.canRun())) {
+        long demand = requiredStressSu();
+        reportStress(level, demand);
+        if (MekanicalConfig.stressRequirementEnabled()
+                && (stressInterfaces.isEmpty() || shaft == null || !shaft.canRun())) {
+            stressStarveCause = stressInterfaces.isEmpty()
+                    ? StressStarveCause.NO_INTERFACE
+                    : shaft != null && shaft.hasNetwork()
+                    ? StressStarveCause.NO_ROTATION : StressStarveCause.NO_NETWORK;
+            syncStressReadouts(shaft);
             boolean changed = active || energyStarved || parallelProgressPulse;
             active = false;
             energyStarved = false;
             parallelProgressPulse = false;
             return needsPacket || changed;
         }
+        stressStarveCause = StressStarveCause.NONE;
+        syncStressReadouts(shaft);
         return tickWorkBudgetPlan(level, needsPacket);
+    }
+
+    /**
+     * 选出唯一上报需求的应力接口：接口集合中已接轴的候选按 {@link StressSourceElection} 择优，
+     * 其余接口的轴需求清零，避免整结构被重复计费。
+     *
+     * @return 当选接口的轴；没有接口或没有接口入网时为 null
+     */
+    @Nullable
+    private MachineShaft electedStressShaft(Level level) {
+        List<StressSourceElection.Candidate> candidates = new ArrayList<>(stressInterfaces.size());
+        List<MekanicalStressInterfaceBlockEntity> interfaces = new ArrayList<>(stressInterfaces.size());
+        List<MachineShaft> candidateShafts = new ArrayList<>(stressInterfaces.size());
+        for (BlockPos interfacePos : stressInterfaces) {
+            if (!level.isLoaded(interfacePos)) {
+                continue;
+            }
+            if (level.getBlockEntity(interfacePos) instanceof MekanicalStressInterfaceBlockEntity stressInterface) {
+                interfaces.add(stressInterface);
+                StressSourceElection.Candidate candidate =
+                        StressSourceElection.of(interfacePos, stressInterface.shaft());
+                if (candidate != null) {
+                    candidates.add(candidate);
+                    candidateShafts.add(stressInterface.shaft());
+                }
+            }
+        }
+        StressSourceElection.Candidate winner = StressSourceElection.elect(candidates).orElse(null);
+        if (winner == null) {
+            electedStressInterface = null;
+            for (MekanicalStressInterfaceBlockEntity stressInterface : interfaces) {
+                stressInterface.shaft().setDemand(0);
+            }
+            return null;
+        }
+        electedStressInterface = winner.pos();
+        MachineShaft elected = candidateShafts.get(candidates.indexOf(winner));
+        for (MekanicalStressInterfaceBlockEntity stressInterface : interfaces) {
+            MachineShaft candidateShaft = stressInterface.shaft();
+            if (candidateShaft != elected) {
+                candidateShaft.setDemand(0);
+            }
+        }
+        return elected;
+    }
+
+    /** 把整结构需求交给当选接口，其余接口清零。 */
+    private void reportStress(Level level, long demand) {
+        if (electedStressInterface == null) {
+            return;
+        }
+        if (level.getBlockEntity(electedStressInterface)
+                instanceof MekanicalStressInterfaceBlockEntity stressInterface) {
+            stressInterface.shaft().setDemand(demand);
+        }
+        for (BlockPos interfacePos : stressInterfaces) {
+            if (interfacePos.equals(electedStressInterface) || !level.isLoaded(interfacePos)) {
+                continue;
+            }
+            if (level.getBlockEntity(interfacePos)
+                    instanceof MekanicalStressInterfaceBlockEntity other) {
+                other.shaft().setDemand(0);
+            }
+        }
+    }
+
+    private void releaseStressInterfaces() {
+        Level level = getLevel();
+        if (level == null) {
+            return;
+        }
+        for (BlockPos interfacePos : stressInterfaces) {
+            if (!level.isLoaded(interfacePos)) {
+                continue;
+            }
+            if (level.getBlockEntity(interfacePos) instanceof MekanicalStressInterfaceBlockEntity stressInterface) {
+                stressInterface.shaft().setDemand(0);
+            }
+        }
+    }
+
+    /** 服务端把需求/容量/转速/成因写进 {@code @ContainerSync} 字段，客户端读它们。 */
+    private void syncStressReadouts(@Nullable MachineShaft shaft) {
+        clientStressDemand = structuralStressDemandSu();
+        clientStressCapacity = shaft == null ? 0L : shaft.supplySu();
+        clientStressRpm = shaft == null ? 0 : (int) Math.round(Math.abs(shaft.getSpeed()));
+        clientStressCauseOrdinal = stressStarveCause.ordinal();
     }
 
     private boolean prepareWork(Level level) {
@@ -577,11 +690,16 @@ public final class MekanicalFactoryMultiblockData extends MultiblockData {
     }
 
     /**
-     * Stress the formed structure needs. Every block of the cuboid pays the
-     * same rate; speed cores multiply both throughput and stress, while energy
-     * cores only add buffer capacity (mirroring their effect on FE/t).
+     * Stress the formed structure needs for actual network billing. A structure
+     * without a stress interface deliberately reports zero to Create; the GUI
+     * uses {@link #getStressDemandSu()} to keep showing the structural demand.
      */
     public long requiredStressSu() {
+        return hasStressInterface() ? structuralStressDemandSu() : 0L;
+    }
+
+    /** Structural demand is independent of whether an interface is installed. */
+    private long structuralStressDemandSu() {
         if (!MekanicalConfig.stressRequirementEnabled()) {
             return 0;
         }
@@ -589,6 +707,7 @@ public final class MekanicalFactoryMultiblockData extends MultiblockData {
         if (bounds == null || !isFormed()) {
             return 0;
         }
+        // 需求口径不因应力接口而变化：接口本身仍按一块结构方块计费。
         int volume = bounds.length() * bounds.width() * bounds.height();
         return StressDemand.withSpeedCores(StressDemand.fluidFactorySu(volume),
                 getSpeedCoreCount());
@@ -598,13 +717,76 @@ public final class MekanicalFactoryMultiblockData extends MultiblockData {
         this.controllerPos = controllerPos;
     }
 
+    /** 成形时记录结构内的应力接口位点。 */
+    void setStressInterfaces(java.util.Collection<BlockPos> interfaces) {
+        stressInterfaces = new LinkedHashSet<>(interfaces);
+        electedStressInterface = null;
+    }
+
+    /** 结构是否存在至少一个应力接口。 */
+    public boolean hasStressInterface() {
+        return !stressInterfaces.isEmpty();
+    }
+
+    /** 结构内的应力接口位点（只读快照）。 */
+    public Set<BlockPos> getStressInterfaces() {
+        return Set.copyOf(stressInterfaces);
+    }
+
+    /** 当前当选并上报需求的接口；没有接口或未入网时为 null。 */
     @Nullable
-    private MachineShaft controllerShaft(Level level) {
-        if (controllerPos != null && level.isLoaded(controllerPos)
-                && level.getBlockEntity(controllerPos) instanceof MekanicalFactoryControllerBlockEntity controller) {
-            return controller.shaft();
+    public BlockPos getElectedStressInterface() {
+        return electedStressInterface;
+    }
+
+    /** 客户端读数：结构应力需求（无接口时仍按体积口径显示）。 */
+    public long getStressDemandSu() {
+        if (isRemote()) {
+            return clientStressDemand;
         }
-        return null;
+        return structuralStressDemandSu();
+    }
+
+    /** 当前是否处于应力门槛不足状态。 */
+    public boolean isStressStarved() {
+        return stressStarveCause() != StressStarveCause.NONE;
+    }
+
+    /** 客户端读数：当选接口所接网络的应力容量。 */
+    public long getStressCapacitySu() {
+        if (isRemote()) {
+            return clientStressCapacity;
+        }
+        MachineShaft shaft = electedStressShaftForReadout();
+        return shaft == null ? 0L : shaft.supplySu();
+    }
+
+    /** 客户端读数：当选接口所接网络的转速（RPM）。 */
+    public int getStressRpm() {
+        if (isRemote()) {
+            return clientStressRpm;
+        }
+        MachineShaft shaft = electedStressShaftForReadout();
+        return shaft == null ? 0 : (int) Math.round(Math.abs(shaft.getSpeed()));
+    }
+
+    /** 应力不足成因；无不足时为 {@link StressStarveCause#NONE}。 */
+    public StressStarveCause stressStarveCause() {
+        if (isRemote()) {
+            return StressStarveCause.byOrdinal(clientStressCauseOrdinal);
+        }
+        return stressStarveCause;
+    }
+
+    @Nullable
+    private MachineShaft electedStressShaftForReadout() {
+        Level level = getLevel();
+        if (level == null || electedStressInterface == null || !level.isLoaded(electedStressInterface)) {
+            return null;
+        }
+        return level.getBlockEntity(electedStressInterface)
+                instanceof MekanicalStressInterfaceBlockEntity stressInterface
+                ? stressInterface.shaft() : null;
     }
 
     public List<InputInventorySlot> getInputSlots() {

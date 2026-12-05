@@ -7,13 +7,13 @@ import mekanism.api.fluid.IExtendedFluidTank;
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
-public final class MekanicalFactoryControllerBlockEntity extends MekanicalFactoryBlockEntity implements KineticMachine {
-    private final MachineShaft shaft = new MachineShaft(this);
+/**
+ * 多方块控制器。控制器本身不再持轴：结构经应力接口（{@link MekanicalStressInterfaceBlockEntity}）取能，
+ * 因此这里没有任何 {@code MachineShaft} 生命周期，也没有 Create 网络成员身份。
+ */
+public final class MekanicalFactoryControllerBlockEntity extends MekanicalFactoryBlockEntity {
 
     public MekanicalFactoryControllerBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.FLUID_MEKANICAL_FACTORY, pos, state);
@@ -88,79 +88,23 @@ public final class MekanicalFactoryControllerBlockEntity extends MekanicalFactor
         return getMultiblock().isEnergyStarved();
     }
 
-    @Override
-    public MachineShaft shaft() {
-        return shaft;
+    public boolean isStressStarved() {
+        return getMultiblock().isStressStarved();
     }
 
-    @Override
-    public void setLevel(Level level) {
-        super.setLevel(level);
-        shaft.setLevel(level);
+    public long getStressDemandSu() {
+        return getMultiblock().getStressDemandSu();
     }
 
-    @Override
-    public void setBlockState(BlockState state) {
-        shaft.updateBlockState(state);
-        super.setBlockState(state);
+    public long getStressCapacitySu() {
+        return getMultiblock().getStressCapacitySu();
     }
 
-    @Override
-    public void onChunkUnloaded() {
-        shaft.onChunkUnloaded();
-        super.onChunkUnloaded();
+    public int getStressRpm() {
+        return getMultiblock().getStressRpm();
     }
 
-    @Override
-    public void setRemoved() {
-        shaft.setRemoved();
-        super.setRemoved();
-    }
-
-    @Override
-    public void clearRemoved() {
-        super.clearRemoved();
-        shaft.clearRemoved();
-    }
-
-    @Override
-    protected void onUpdateClient() {
-        super.onUpdateClient();
-        shaft.tick();
-    }
-
-    @Override
-    public CompoundTag getReducedUpdateTag(HolderLookup.Provider provider) {
-        CompoundTag tag = super.getReducedUpdateTag(provider);
-        shaft.saveToMachine(tag, provider, true);
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider provider) {
-        super.handleUpdateTag(tag, provider);
-        shaft.loadFromMachine(tag, provider, true);
-    }
-
-    @Override
-    protected boolean onUpdateServer() {
-        shaft.tick();
-        boolean needsPacket = super.onUpdateServer();
-        if (!getMultiblock().isFormed()) {
-            shaft.setDemand(0);
-        }
-        return needsPacket;
-    }
-
-    @Override
-    public void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
-        super.saveAdditional(tag, provider);
-        shaft.saveToMachine(tag, provider, false);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider provider) {
-        super.loadAdditional(tag, provider);
-        shaft.loadFromMachine(tag, provider, false);
+    public StressStarveCause stressStarveCause() {
+        return getMultiblock().stressStarveCause();
     }
 }
