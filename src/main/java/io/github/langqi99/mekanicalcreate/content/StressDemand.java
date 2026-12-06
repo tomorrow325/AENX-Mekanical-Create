@@ -1,7 +1,5 @@
 package io.github.langqi99.mekanicalcreate.content;
 
-import mekanism.api.tier.BaseTier;
-
 /**
  * Create stress demand for Mekanical machines.
  *
@@ -28,11 +26,11 @@ public final class StressDemand {
     /** Each multiblock speed core adds this fraction of the base demand. */
     public static final double SU_PER_SPEED_CORE = 0.25;
 
-    public static final int SIMULATION_CHAMBER_SU = 256;
-    public static final int BASIC_FACTORY_SU = 512;
-    public static final int ADVANCED_FACTORY_SU = 1024;
-    public static final int ELITE_FACTORY_SU = 2048;
-    public static final int ULTIMATE_FACTORY_SU = 4096;
+    public static final int SIMULATION_CHAMBER_SU = MekanicalFactoryTier.SIMULATION.baseStressSu();
+    public static final int BASIC_FACTORY_SU = MekanicalFactoryTier.BASIC.baseStressSu();
+    public static final int ADVANCED_FACTORY_SU = MekanicalFactoryTier.ADVANCED.baseStressSu();
+    public static final int ELITE_FACTORY_SU = MekanicalFactoryTier.ELITE.baseStressSu();
+    public static final int ULTIMATE_FACTORY_SU = MekanicalFactoryTier.ULTIMATE.baseStressSu();
 
     /** A formed fluid factory pays per structure block. */
     public static final int FLUID_FACTORY_SU_PER_BLOCK = 256;
@@ -45,16 +43,8 @@ public final class StressDemand {
     private StressDemand() {
     }
 
-    public static int baseSuForTier(BaseTier tier) {
-        if (tier == null) {
-            return SIMULATION_CHAMBER_SU;
-        }
-        return switch (tier) {
-            case BASIC -> BASIC_FACTORY_SU;
-            case ADVANCED -> ADVANCED_FACTORY_SU;
-            case ELITE -> ELITE_FACTORY_SU;
-            case ULTIMATE, CREATIVE -> ULTIMATE_FACTORY_SU;
-        };
+    public static int baseSuForTier(MekanicalFactoryTier tier) {
+        return tier == null ? SIMULATION_CHAMBER_SU : tier.baseStressSu();
     }
 
     /**

@@ -28,6 +28,18 @@ public final class ModItems {
                 output.accept(ModBlocks.ADVANCED_MEKANICAL_FACTORY.asItem());
                 output.accept(ModBlocks.ELITE_MEKANICAL_FACTORY.asItem());
                 output.accept(ModBlocks.ULTIMATE_MEKANICAL_FACTORY.asItem());
+                if (ModBlocks.ABSOLUTE_MEKANICAL_FACTORY != null) {
+                    output.accept(ModBlocks.ABSOLUTE_MEKANICAL_FACTORY.asItem());
+                }
+                if (ModBlocks.SUPREME_MEKANICAL_FACTORY != null) {
+                    output.accept(ModBlocks.SUPREME_MEKANICAL_FACTORY.asItem());
+                }
+                if (ModBlocks.COSMIC_MEKANICAL_FACTORY != null) {
+                    output.accept(ModBlocks.COSMIC_MEKANICAL_FACTORY.asItem());
+                }
+                if (ModBlocks.INFINITE_MEKANICAL_FACTORY != null) {
+                    output.accept(ModBlocks.INFINITE_MEKANICAL_FACTORY.asItem());
+                }
             })
             .build());
 

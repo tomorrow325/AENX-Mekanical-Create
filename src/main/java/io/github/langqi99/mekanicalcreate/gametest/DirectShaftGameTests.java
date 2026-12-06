@@ -66,8 +66,7 @@ public final class DirectShaftGameTests {
                 })
                 .thenExecute(() -> helper.setBlock(machinePos,
                         machineState.setValue(BlockMekanicalMachine.SOCKET, StressSocket.NONE)))
-                .thenIdle(4)
-                .thenExecute(() -> {
+                .thenWaitUntil(() -> {
                     SimulationChamberBlockEntity machine = helper.getBlockEntity(machinePos);
                     helper.assertTrue(machine.isStressStarved(), "The machine kept running without a socket");
                 })

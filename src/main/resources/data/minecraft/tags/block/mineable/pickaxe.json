@@ -13,6 +13,10 @@
     "aenx_mekanical_create:basic_mekanical_factory",
     "aenx_mekanical_create:advanced_mekanical_factory",
     "aenx_mekanical_create:elite_mekanical_factory",
-    "aenx_mekanical_create:ultimate_mekanical_factory"
+    "aenx_mekanical_create:ultimate_mekanical_factory",
+    "aenx_mekanical_create:absolute_mekanical_factory",
+    "aenx_mekanical_create:supreme_mekanical_factory",
+    "aenx_mekanical_create:cosmic_mekanical_factory",
+    "aenx_mekanical_create:infinite_mekanical_factory"
   ]
 }

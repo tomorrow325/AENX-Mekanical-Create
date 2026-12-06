@@ -13,7 +13,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
@@ -29,12 +28,6 @@ public class BlockMekanicalMachine<TILE extends TileEntityMekanism, TYPE extends
     public BlockMekanicalMachine(TYPE type, UnaryOperator<BlockBehaviour.Properties> properties) {
         super(type, properties);
         registerDefaultState(defaultBlockState().setValue(SOCKET, StressSocket.DEFAULT));
-    }
-
-    @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> builder) {
-        super.createBlockStateDefinition(builder);
-        builder.add(SOCKET);
     }
 
     @Nullable

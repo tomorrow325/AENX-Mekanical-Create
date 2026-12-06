@@ -37,7 +37,6 @@ import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.registries.MekanismSounds;
 import mekanism.common.inventory.container.sync.SyncableLong;
-import mekanism.common.tier.FactoryTier;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.ITileComponent;
 import mekanism.common.tile.component.config.ConfigInfo;
@@ -60,8 +59,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.BlockCapability;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
-import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
 import org.jetbrains.annotations.NotNull;
@@ -88,7 +85,7 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
     private MultiTankFluidInventorySlot fluidContainerSlot;
     private OutputInventorySlot fluidContainerOutputSlot;
     private List<InputInventorySlot> inputSlots;
-    private List<OutputInventorySlot> outputSlots;
+    private List<BasicInventorySlot> outputSlots;
     private List<IExtendedFluidTank> inputFluidTanks;
     private List<IExtendedFluidTank> outputFluidTanks;
 
@@ -189,14 +186,14 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
     }
 
     public static long getBaseEnergyCapacity() {
-        return getBaseEnergyCapacity(null);
+        return getBaseEnergyCapacity(MekanicalFactoryTier.SIMULATION);
     }
 
     public static long getBaseEnergyUsage() {
         return getBaseEnergyUsage(null);
     }
 
-    public static long getBaseEnergyCapacity(@Nullable BaseTier tier) {
+    public static long getBaseEnergyCapacity(@Nullable MekanicalFactoryTier tier) {
         return BASE_ENERGY_CAPACITY * getTierMultiplier(tier);
     }
 
@@ -207,16 +204,8 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
         return BASE_ENERGY_USAGE;
     }
 
-    private static long getTierMultiplier(@Nullable BaseTier tier) {
-        if (tier == null) {
-            return 1;
-        }
-        return switch (tier) {
-            case BASIC -> 2;
-            case ADVANCED -> 4;
-            case ELITE -> 8;
-            case ULTIMATE, CREATIVE -> 16;
-        };
+    private static long getTierMultiplier(@Nullable MekanicalFactoryTier tier) {
+        return tier == null ? 1 : tier.energyCapacityMultiplier();
     }
 
     @NotNull
@@ -268,6 +257,7 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
         };
 
         InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
+        int stackLimit = factoryStackLimit();
         moduleSlot = builder.addSlot(BasicInventorySlot.at(
                 this::isSupportedModule, configurationListener, 25, 24, 1));
         conditionSlot = builder.addSlot(new BasicInventorySlot(1,
@@ -293,11 +283,13 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
         for (int input = 0; input < INPUT_COUNT; input++) {
             int x = 51 + (input % 4) * 18;
             int y = 24 + (input / 4) * 18;
-            inputSlots.add(builder.addSlot(InputInventorySlot.at(inputListener, x, y)));
+            inputSlots.add(builder.addSlot(new TieredInputInventorySlot(
+                    stackLimit, inputListener, x, y)));
         }
         int outputX = supportsFluids() ? 246 : 154;
         for (int output = 0; output < OUTPUT_COUNT; output++) {
-            outputSlots.add(builder.addSlot(OutputInventorySlot.at(listener, outputX, 24 + output * 18)));
+            outputSlots.add(builder.addSlot(new TieredOutputInventorySlot(
+                    stackLimit, listener, outputX, 24 + output * 18)));
         }
         if (supportsFluids()) {
             fluidContainerSlot = builder.addSlot(new MultiTankFluidInventorySlot(
@@ -817,15 +809,29 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
         }
     }
 
-    private boolean canFit(List<ItemStack> results, List<FluidStack> fluidResults) {
-        ItemStackHandler simulation = new ItemStackHandler(OUTPUT_COUNT);
-        for (int slot = 0; slot < OUTPUT_COUNT; slot++) {
-            simulation.setStackInSlot(slot, outputSlots.get(slot).getStack().copy());
+    private StackedOutputCapacity<OutputItemKey> outputCapacitySnapshot() {
+        int stackLimit = factoryStackLimit();
+        List<StackedOutputCapacity.Stack<OutputItemKey>> initial = outputSlots.stream()
+                .map(slot -> describeOutput(slot.getStack(), stackLimit))
+                .toList();
+        return new StackedOutputCapacity<>(OUTPUT_COUNT, initial);
+    }
+
+    private static StackedOutputCapacity.Stack<OutputItemKey> describeOutput(
+            ItemStack stack, int stackLimit) {
+        if (stack.isEmpty()) {
+            return StackedOutputCapacity.Stack.empty();
         }
-        for (ItemStack result : results) {
-            if (!ItemHandlerHelper.insertItemStacked(simulation, result.copy(), false).isEmpty()) {
-                return false;
-            }
+        return new StackedOutputCapacity.Stack<>(new OutputItemKey(stack), stack.getCount(), stackLimit);
+    }
+
+    private boolean canFit(List<ItemStack> results, List<FluidStack> fluidResults) {
+        StackedOutputCapacity<OutputItemKey> simulation = outputCapacitySnapshot();
+        List<StackedOutputCapacity.Stack<OutputItemKey>> describedResults = results.stream()
+                .map(result -> describeOutput(result, factoryStackLimit()))
+                .toList();
+        if (!simulation.tryReserve(describedResults)) {
+            return false;
         }
         if (!supportsFluids()) {
             return fluidResults.isEmpty();
@@ -941,6 +947,11 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
         return getBlockHolder() == ModBlocks.FLUID_MEKANICAL_FACTORY;
     }
 
+    private int factoryStackLimit() {
+        MekanicalFactoryTier tier = Attribute.get(getBlockHolder(), MekanicalFactoryTier.class);
+        return tier == null ? MekanicalFactoryTier.SIMULATION.stackLimit() : tier.stackLimit();
+    }
+
     /**
      * Mekanism's bounding blocks forward automation to the controller. The fluid
      * factory deliberately exposes the same configured capabilities from every
@@ -960,11 +971,11 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
     }
 
     public int getParallelProcessCount() {
-        return processCountFor(Attribute.getTier(getBlockHolder(), FactoryTier.class));
+        return processCountFor(Attribute.get(getBlockHolder(), MekanicalFactoryTier.class));
     }
 
-    static int processCountFor(@Nullable FactoryTier tier) {
-        return FactoryLanePolicy.processCount(tier == null ? 0 : tier.processes);
+    static int processCountFor(@Nullable MekanicalFactoryTier tier) {
+        return FactoryLanePolicy.processCount(tier == null ? 0 : tier.parallelProcessCount());
     }
 
     public int getActiveLaneCount() {
@@ -973,6 +984,10 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
 
     public int getRunningLaneCount() {
         return runningLaneCount;
+    }
+
+    public boolean isOutputBlocked() {
+        return lanes.stream().anyMatch(lane -> lane.status == LaneStatus.OUTPUT_BLOCKED);
     }
 
     public double getScaledProgress() {
@@ -1037,11 +1052,10 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
         if (!MekanicalConfig.stressRequirementEnabled()) {
             return 0;
         }
-        FactoryTier tier = Attribute.getTier(getBlockHolder(), FactoryTier.class);
-        BaseTier baseTier = tier == null ? null : tier.getBaseTier();
+        MekanicalFactoryTier tier = Attribute.get(getBlockHolder(), MekanicalFactoryTier.class);
         int speedUpgrades = getComponent().getUpgrades(Upgrade.SPEED);
         int energyUpgrades = getComponent().getUpgrades(Upgrade.ENERGY);
-        return StressDemand.scaledSu(StressDemand.baseSuForTier(baseTier),
+        return StressDemand.scaledSu(StressDemand.baseSuForTier(tier),
                 speedUpgrades, energyUpgrades);
     }
 
@@ -1298,14 +1312,11 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
      * can still finish instead of being stalled behind it.
      */
     private final class OutputReservation {
-        private ItemStackHandler items;
+        private StackedOutputCapacity<OutputItemKey> items;
         private List<FluidStack> fluids;
 
         private OutputReservation() {
-            items = new ItemStackHandler(OUTPUT_COUNT);
-            for (int slot = 0; slot < OUTPUT_COUNT; slot++) {
-                items.setStackInSlot(slot, outputSlots.get(slot).getStack().copy());
-            }
+            items = outputCapacitySnapshot();
             fluids = supportsFluids() ? outputFluidTanks.stream()
                     .map(tank -> tank.getFluid().copy())
                     .collect(java.util.stream.Collectors.toCollection(ArrayList::new))
@@ -1313,14 +1324,12 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
         }
 
         private boolean reserve(List<ItemStack> itemResults, List<FluidStack> fluidResults) {
-            ItemStackHandler itemCopy = new ItemStackHandler(OUTPUT_COUNT);
-            for (int slot = 0; slot < OUTPUT_COUNT; slot++) {
-                itemCopy.setStackInSlot(slot, items.getStackInSlot(slot).copy());
-            }
-            for (ItemStack result : itemResults) {
-                if (!ItemHandlerHelper.insertItemStacked(itemCopy, result.copy(), false).isEmpty()) {
-                    return false;
-                }
+            StackedOutputCapacity<OutputItemKey> itemCopy = items.copy();
+            List<StackedOutputCapacity.Stack<OutputItemKey>> describedResults = itemResults.stream()
+                    .map(result -> describeOutput(result, factoryStackLimit()))
+                    .toList();
+            if (!itemCopy.tryReserve(describedResults)) {
+                return false;
             }
             if (!supportsFluids() && !fluidResults.isEmpty()) {
                 return false;
@@ -1356,9 +1365,35 @@ public class SimulationChamberBlockEntity extends TileEntityConfigurableMachine 
         }
 
         private List<ItemStack> itemStacks() {
-            return java.util.stream.IntStream.range(0, OUTPUT_COUNT)
-                    .mapToObj(slot -> items.getStackInSlot(slot).copy())
+            return items.snapshot().stream()
+                    .map(stack -> stack.count() == 0 ? ItemStack.EMPTY
+                            : stack.key().stack(stack.count()))
                     .toList();
+        }
+    }
+
+    private static final class OutputItemKey {
+        private final ItemStack exemplar;
+        private final int hash;
+
+        private OutputItemKey(ItemStack exemplar) {
+            this.exemplar = exemplar.copyWithCount(1);
+            hash = ItemStack.hashItemAndComponents(this.exemplar);
+        }
+
+        private ItemStack stack(int count) {
+            return exemplar.copyWithCount(count);
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return this == other || other instanceof OutputItemKey key
+                    && ItemStack.isSameItemSameComponents(exemplar, key.exemplar);
+        }
+
+        @Override
+        public int hashCode() {
+            return hash;
         }
     }
 

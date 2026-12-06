@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "facing=north,socket=none": { "model": "aenx_mekanical_create:block/cosmic_mekanical_factory" },
+    "facing=north,socket=back": { "model": "aenx_mekanical_create:block/cosmic_mekanical_factory" },
+    "facing=north,socket=left": { "model": "aenx_mekanical_create:block/cosmic_mekanical_factory" },
+    "facing=north,socket=right": { "model": "aenx_mekanical_create:block/cosmic_mekanical_factory" },
+    "facing=north,socket=top": { "model": "aenx_mekanical_create:block/cosmic_mekanical_factory" },
+    "facing=north,socket=bottom": { "model": "aenx_mekanical_create:block/cosmic_mekanical_factory" },
+    "facing=east,socket=none": { "model": "aenx_mekanical_create:block/cosmic_mekanical_factory", "y": 90 },
+    "facing=east,socket=back": { "model": "aenx_mekanical_create:block/cosmic_mekanical_factory", "y": 90 },
+    "facing=east,socket=left": { "model": "aenx_mekanical_create:block/cosmic_mekanical_factory", "y": 90 },
+    "facing=east,socket=right": { "model": "aenx_mekanical_create:block/cosmic_mekanical_factory", "y": 90 },
+    "facing=east,socket=top": { "model": "aenx_mekanical_create:block/cosmic_mekanical_factory", "y": 90 },
+    "facing=east,socket=bottom": { "model": "aenx_mekanical_create:block/cosmic_mekanical_factory", "y": 90 },
+    "facing=south,socket=none": { "model": "aenx_mekanical_create:block/cosmic_mekanical_factory", "y": 180 },
+    "facing=south,socket=back": { "model": "aenx_mekanical_create:block/cosmic_mekanical_factory", "y": 180 },
+    "facing=south,socket=left": { "model": "aenx_mekanical_create:block/cosmic_mekanical_factory", "y": 180 },
+    "facing=south,socket=right": { "model": "aenx_mekanical_create:block/cosmic_mekanical_factory", "y": 180 },
+    "facing=south,socket=top": { "model": "aenx_mekanical_create:block/cosmic_mekanical_factory", "y": 180 },
+    "facing=south,socket=bottom": { "model": "aenx_mekanical_create:block/cosmic_mekanical_factory", "y": 180 },
+    "facing=west,socket=none": { "model": "aenx_mekanical_create:block/cosmic_mekanical_factory", "y": 270 },
+    "facing=west,socket=back": { "model": "aenx_mekanical_create:block/cosmic_mekanical_factory", "y": 270 },
+    "facing=west,socket=left": { "model": "aenx_mekanical_create:block/cosmic_mekanical_factory", "y": 270 },
+    "facing=west,socket=right": { "model": "aenx_mekanical_create:block/cosmic_mekanical_factory", "y": 270 },
+    "facing=west,socket=top": { "model": "aenx_mekanical_create:block/cosmic_mekanical_factory", "y": 270 },
+    "facing=west,socket=bottom": { "model": "aenx_mekanical_create:block/cosmic_mekanical_factory", "y": 270 }
+  }
+}

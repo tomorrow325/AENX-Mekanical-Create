@@ -2,9 +2,14 @@ package io.github.langqi99.mekanicalcreate.gametest;
 
 import com.simibubi.create.AllBlocks;
 import io.github.langqi99.mekanicalcreate.MekanicalCreate;
+import io.github.langqi99.mekanicalcreate.content.BlockMekanicalMachine;
+import io.github.langqi99.mekanicalcreate.content.TieredInputInventorySlot;
 import io.github.langqi99.mekanicalcreate.content.SimulationChamberBlockEntity;
+import io.github.langqi99.mekanicalcreate.content.StressSocket;
 import io.github.langqi99.mekanicalcreate.registry.ModBlocks;
 import java.util.List;
+import mekanism.api.Action;
+import mekanism.api.AutomationType;
 import mekanism.api.Upgrade;
 import mekanism.common.registration.impl.BlockRegistryObject;
 import mekanism.common.registries.MekanismItems;
@@ -33,7 +38,8 @@ public final class FactoryUpgradeGameTests {
     @GameTest(template = "empty", timeoutTicks = 80)
     public static void tierInstallersPreserveEveryMachineInventory(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
-        helper.setBlock(pos, ModBlocks.SIMULATION_CHAMBER.get());
+        helper.setBlock(pos, ModBlocks.SIMULATION_CHAMBER.get().defaultBlockState()
+                .setValue(BlockMekanicalMachine.SOCKET, StressSocket.LEFT));
         helper.runAfterDelay(2, () -> {
             SimulationChamberBlockEntity original = helper.getBlockEntity(pos);
             List<mekanism.api.inventory.IInventorySlot> slots = original.getInventorySlots(null);
@@ -74,6 +80,9 @@ public final class FactoryUpgradeGameTests {
                 Block expectedBlock = expectedBlocks.get(tier).get();
                 helper.assertTrue(helper.getBlockState(pos).is(expectedBlock),
                         "factory installer created the wrong factory tier");
+                helper.assertTrue(helper.getBlockState(pos).getValue(BlockMekanicalMachine.SOCKET)
+                                == StressSocket.LEFT,
+                        "factory installer lost the configured stress input face");
 
                 SimulationChamberBlockEntity upgraded = helper.getBlockEntity(pos);
                 List<mekanism.api.inventory.IInventorySlot> upgradedSlots = upgraded.getInventorySlots(null);
@@ -102,6 +111,94 @@ public final class FactoryUpgradeGameTests {
             }
             helper.succeed();
         });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void noneSocketSurvivesTierUpgrade(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, ModBlocks.BASIC_MEKANICAL_FACTORY.get().defaultBlockState()
+                .setValue(BlockMekanicalMachine.SOCKET, StressSocket.NONE));
+        helper.runAfterDelay(2, () -> {
+            var player = helper.makeMockPlayer(GameType.CREATIVE);
+            player.setShiftKeyDown(true);
+            player.setPos(helper.absolutePos(pos).getCenter());
+            ItemStack installer = MekanismItems.ADVANCED_TIER_INSTALLER.asStack();
+            player.setItemInHand(InteractionHand.MAIN_HAND, installer);
+            BlockPos absolute = helper.absolutePos(pos);
+            var hit = new BlockHitResult(absolute.getCenter(), Direction.UP, absolute, false);
+            InteractionResult result = installer.useOn(new UseOnContext(helper.getLevel(), player,
+                    InteractionHand.MAIN_HAND, installer, hit));
+            helper.assertTrue(result.consumesAction(), "advanced installer did not apply");
+
+            var state = helper.getBlockState(pos);
+            helper.assertTrue(state.is(ModBlocks.ADVANCED_MEKANICAL_FACTORY.get()),
+                    "installer created the wrong factory tier");
+            helper.assertTrue(state.getValue(BlockMekanicalMachine.SOCKET) == StressSocket.NONE,
+                    "tier installer changed the NONE stress socket");
+            BlockMekanicalMachine block = (BlockMekanicalMachine) state.getBlock();
+            helper.assertTrue(block.shaftFace(state) == null, "NONE socket must expose no shaft face");
+            for (Direction side : Direction.values()) {
+                helper.assertTrue(!block.hasShaftTowards(helper.getLevel(), absolute, state, side),
+                        "NONE socket must not couple " + side);
+            }
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void tieredSlotsRespectStackLimits(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, ModBlocks.ULTIMATE_MEKANICAL_FACTORY.get());
+        helper.runAfterDelay(2, () -> {
+            SimulationChamberBlockEntity machine = helper.getBlockEntity(pos);
+            List<mekanism.api.inventory.IInventorySlot> slots = machine.getInventorySlots(null);
+            var input = slots.get(2);
+            ItemStack inputRemainder = input.insertItem(new ItemStack(Items.BARRIER, 300),
+                    Action.EXECUTE, AutomationType.MANUAL);
+            helper.assertTrue(input.getStack().getCount() == 256,
+                    "ultimate input slot should cap at 256");
+            helper.assertTrue(inputRemainder.getCount() == 44,
+                    "input remainder should contain the uncapped items");
+
+            var output = slots.get(18);
+            ItemStack manualRemainder = output.insertItem(new ItemStack(Items.STRUCTURE_VOID, 3),
+                    Action.EXECUTE, AutomationType.MANUAL);
+            helper.assertTrue(manualRemainder.getCount() == 3 && output.getStack().isEmpty(),
+                    "output slot must reject manual insertion");
+            ItemStack internalRemainder = output.insertItem(new ItemStack(Items.STRUCTURE_VOID, 256),
+                    Action.EXECUTE, AutomationType.INTERNAL);
+            helper.assertTrue(internalRemainder.isEmpty() && output.getStack().getCount() == 256,
+                    "output slot must accept internal insertion up to the tier limit");
+            ItemStack extracted = output.extractItem(64, Action.EXECUTE, AutomationType.EXTERNAL);
+            helper.assertTrue(extracted.getCount() == 64 && output.getStack().getCount() == 192,
+                    "output slot must allow automation to extract items");
+
+            var basicInput = new TieredInputInventorySlot(64, () -> { }, 0, 0);
+            ItemStack basicRemainder = basicInput.insertItem(new ItemStack(Items.BARRIER, 100),
+                    Action.EXECUTE, AutomationType.MANUAL);
+            helper.assertTrue(basicInput.getStack().getCount() == 64 && basicRemainder.getCount() == 36,
+                    "basic input slot should cap at 64");
+
+            var infiniteInput = new TieredInputInventorySlot(4_096, () -> { }, 0, 0);
+            ItemStack infiniteRemainder = infiniteInput.insertItem(new ItemStack(Items.BARRIER, 5_000),
+                    Action.EXECUTE, AutomationType.MANUAL);
+            helper.assertTrue(infiniteInput.getStack().getCount() == 4_096
+                            && infiniteRemainder.getCount() == 904,
+                    "infinite input slot should cap at 4096");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void oversizedInputStackSurvivesNbtRoundTrip(GameTestHelper helper) {
+        var slot = new TieredInputInventorySlot(512, () -> { }, 0, 0);
+        slot.setStackUnchecked(new ItemStack(Items.BARRIER, 300));
+        var serialized = slot.serializeNBT(helper.getLevel().registryAccess());
+        var restored = new TieredInputInventorySlot(512, () -> { }, 0, 0);
+        restored.deserializeNBT(helper.getLevel().registryAccess(), serialized);
+        helper.assertTrue(restored.getStack().getCount() == 300,
+                "oversized stack changed during slot NBT round trip");
+        helper.succeed();
     }
 
     @GameTest(template = "empty", timeoutTicks = 40)

@@ -30,6 +30,22 @@ public final class ClientRenderers {
                 MachineShaftHubRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.ULTIMATE_MEKANICAL_FACTORY.get(),
                 MachineShaftHubRenderer::new);
+        if (ModBlockEntities.ABSOLUTE_MEKANICAL_FACTORY != null) {
+            event.registerBlockEntityRenderer(ModBlockEntities.ABSOLUTE_MEKANICAL_FACTORY.get(),
+                    MachineShaftHubRenderer::new);
+        }
+        if (ModBlockEntities.SUPREME_MEKANICAL_FACTORY != null) {
+            event.registerBlockEntityRenderer(ModBlockEntities.SUPREME_MEKANICAL_FACTORY.get(),
+                    MachineShaftHubRenderer::new);
+        }
+        if (ModBlockEntities.COSMIC_MEKANICAL_FACTORY != null) {
+            event.registerBlockEntityRenderer(ModBlockEntities.COSMIC_MEKANICAL_FACTORY.get(),
+                    MachineShaftHubRenderer::new);
+        }
+        if (ModBlockEntities.INFINITE_MEKANICAL_FACTORY != null) {
+            event.registerBlockEntityRenderer(ModBlockEntities.INFINITE_MEKANICAL_FACTORY.get(),
+                    MachineShaftHubRenderer::new);
+        }
         event.registerBlockEntityRenderer(ModBlockEntities.MEKANICAL_FACTORY_STRESS_INTERFACE.get(),
                 MachineShaftHubRenderer::new);
     }
